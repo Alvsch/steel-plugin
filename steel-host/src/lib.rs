@@ -18,7 +18,7 @@ use steel_utils::locks::AsyncMutex;
 pub use crate::error::{PluginContractError, PluginError};
 pub use crate::plugin::{Plugin, PluginHandle, PluginStatus};
 pub use crate::utils::discover::{DiscoveredPlugin, discover_plugins};
-pub use steel_core::PluginApi;
+pub use steel_core::plugin_api::PluginApi;
 pub use wasmtime::{
     Cache as WasmtimeCache, CacheConfig as WasmtimeCacheConfig, Config as WasmtimeConfig,
 };

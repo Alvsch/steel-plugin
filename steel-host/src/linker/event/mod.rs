@@ -6,7 +6,7 @@ use crate::{
     plugin::{Plugin, PluginState, PluginStore},
 };
 
-use steel_core::PluginApi;
+use steel_core::plugin_api::PluginApi;
 use steel_plugin_core::{TopicId, fnv1a_32};
 
 pub(crate) use handler::{HandlerFn, HandlerRegistry};
