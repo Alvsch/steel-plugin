@@ -21,7 +21,9 @@ pub struct DiscoveredPlugin {
 }
 
 /// Discover plugins in a directory, ordered so dependencies precede dependents.
-pub async fn discover_plugins(plugin_dir: &Path) -> anyhow::Result<Vec<DiscoveredPlugin>> {
+pub async fn discover_plugins(
+    plugin_dir: impl AsRef<Path>,
+) -> anyhow::Result<Vec<DiscoveredPlugin>> {
     let mut plugins = Vec::new();
 
     let mut dir = read_dir(plugin_dir)

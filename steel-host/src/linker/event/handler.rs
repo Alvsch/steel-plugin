@@ -4,7 +4,7 @@ use crate::{
 };
 use std::collections::HashMap;
 use steel_plugin_core::TopicId;
-use tracing::error;
+use tracing::{error, warn};
 
 pub(crate) type HandlerFn = u32;
 
@@ -49,21 +49,19 @@ impl HandlerRegistry {
         entries.insert(pos, entry);
     }
 
-    pub(crate) async fn dispatch_topic<E: WasmEvent + Clone>(
-        &self,
-        event: E,
-        host: &HostState,
-    ) -> wasmtime::Result<()> {
+    pub(crate) async fn dispatch_topic<E: WasmEvent + Clone>(&self, event: E, host: &HostState) {
         let handlers = self.get_handlers(event.topic_id());
         for handler in handlers {
             let Some(plugin) = host.resolve_plugin(&handler.plugin_name) else {
+                // TODO: remove handler
+                warn!("orphaned handler");
                 continue;
             };
             if let Err(err) = dispatch_event(&plugin, event.clone(), handler.handler_fn).await {
+                // TODO: track contract violations
                 error!("plugin contract violation during event dispatch: {err}");
             }
         }
-        Ok(())
     }
 
     pub(crate) fn unsubscribe_plugin(&mut self, plugin_name: &str) {
