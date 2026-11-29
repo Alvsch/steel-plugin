@@ -4,11 +4,12 @@ interface event {
     use player.{player};
 
     record player-join-event {
-        player: borrow<player>,
+        player: own<player>,
+        disconnect: option<string>,
     }
 
     record player-leave-event {
-        player: borrow<player>,
+        player: own<player>,
     }
 
     variant event {
@@ -17,5 +18,5 @@ interface event {
         player-leave-event(player-leave-event),
     }
 
-    register-event: func(handler-id: u32, topic-id: u32, priority: s32);
+    register-event: func(handler-id: u32, kind: u32, priority: s32);
 }

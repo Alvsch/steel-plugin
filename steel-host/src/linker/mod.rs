@@ -9,9 +9,14 @@ use crate::{linker::host::plugin_sdk, plugin::PluginState};
 
 pub type HostLinker = Linker<PluginState>;
 
+pub type PlayerRep = std::sync::Arc<steel_core::player::Player>;
+
 wasmtime::component::bindgen!({
     path: "../wit",
     exports: { default: trappable },
+    with: {
+        "host:plugin-sdk/player.player": PlayerRep,
+    }
 });
 
 pub fn add_to_linker(linker: &mut HostLinker) -> wasmtime::Result<()> {

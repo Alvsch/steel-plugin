@@ -8,7 +8,7 @@ interface plugin-api {
     on-disable: func();
 
     rpc: func(method-name: string, data: list<u8>) -> result<option<list<u8>>, rpc-error>;
-    event-handler: func(handler-id: u32, event: event);
+    event-handler: func(handler-id: u32, event: event) -> event;
 }
 
 world plugin-world {

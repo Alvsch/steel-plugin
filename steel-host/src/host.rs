@@ -1,3 +1,4 @@
+use std::any::Any;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -8,10 +9,12 @@ use crate::PluginHandle;
 use crate::WasmtimeConfig;
 use crate::engine::WasmEngine;
 use crate::linker::PluginWorld;
+use crate::linker::event::WasmEvent;
 use crate::plugin::{PluginRuntime, PluginState};
 use crate::state::HostState;
 
-use steel_core::plugin_api::PluginApi;
+use steel_core::plugin_api::PluginHost;
+use steel_plugin_core::EventKind;
 use steel_utils::locks::SyncMutex;
 
 /// Owns the Wasmtime engine, loaded plugins, and host-side plugin services.
@@ -73,12 +76,27 @@ impl WasmHost {
     pub fn plugin(&self, name: &str) -> Option<PluginHandle> {
         self.state.resolve_plugin(name)
     }
+}
 
-    /// Dispatch a Steel event to the plugins that registered for its topic.
-    pub fn dispatch_event(&self, event: PluginApi) {
-        self.state
-            .handler_registry
-            .read()
-            .dispatch_topic(event, &self.state);
+impl PluginHost for WasmHost {
+    fn subscribed(&self, _kind: EventKind) -> bool {
+        true
+    }
+
+    fn dispatch_event(
+        &self,
+        kind: EventKind,
+        mut event: Box<dyn Any + Send>,
+    ) -> Box<dyn Any + Send> {
+        {
+            let event = event
+                .downcast_mut::<&mut dyn WasmEvent>()
+                .expect("should be value");
+            self.state
+                .handler_registry
+                .read()
+                .dispatch_topic(kind, *event, &self.state);
+        }
+        event
     }
 }

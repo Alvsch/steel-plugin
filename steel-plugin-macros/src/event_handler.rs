@@ -1,6 +1,6 @@
 use proc_macro2::TokenStream;
 use quote::{ToTokens, quote};
-use steel_plugin_core::fnv1a_32;
+use steel_plugin_core::EventKind;
 use syn::spanned::Spanned;
 use syn::{
     Error, Ident, ItemFn, LitInt, ReturnType, Token, Type,
@@ -67,11 +67,11 @@ pub(crate) fn expand(item: ItemFn, priority: i8) -> TokenStream {
     }
 
     let export = sdk_export_path();
-    let topic_id = fnv1a_32(elem.to_token_stream().to_string().as_bytes());
+    let kind = EventKind::from(elem.to_token_stream().to_string().as_str()) as u32;
     quote! {
         #export::submit! {
             #export::EventHandler {
-                topic_id: #export::TopicId(#topic_id),
+                kind: #export::EventKind::from_repr(#kind).unwrap(),
                 priority: #priority,
                 function: |event: &mut #export::Event| {
                     #[inline(always)]

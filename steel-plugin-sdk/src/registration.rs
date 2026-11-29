@@ -1,10 +1,10 @@
-use steel_plugin_core::TopicId;
+use steel_plugin_core::EventKind;
 
 use crate::event::Event;
 
 #[doc(hidden)]
 pub struct EventHandler {
-    pub topic_id: TopicId,
+    pub kind: EventKind,
     pub priority: i8,
     pub function: fn(&mut Event),
 }

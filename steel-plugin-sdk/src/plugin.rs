@@ -25,7 +25,11 @@ impl<T: Plugin> wit::Guest for T {
                 warn!("plugin has too many event handlers to assign IDs");
                 break;
             };
-            sdk::event::register_event(handler_id, handler.topic_id.0, i32::from(handler.priority));
+            sdk::event::register_event(
+                handler_id,
+                handler.kind as u32,
+                i32::from(handler.priority),
+            );
         }
 
         T::on_enable();
@@ -44,16 +48,17 @@ impl<T: Plugin> wit::Guest for T {
         Err(sdk::rpc::RpcError::UnknownMethod)
     }
 
-    fn event_handler(handler_id: u32, mut event: Event) {
+    fn event_handler(handler_id: u32, mut event: Event) -> Event {
         let Ok(index) = usize::try_from(handler_id) else {
             warn!("host called for unknown handler id: {handler_id}");
-            return;
+            return event;
         };
         let Some(handler) = event_handlers().get(index) else {
             warn!("host called for unknown handler id: {handler_id}");
-            return;
+            return event;
         };
         (handler.function)(&mut event);
+        event
     }
 }
 
@@ -61,7 +66,7 @@ impl<T: Plugin> wit::Guest for T {
 mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    use steel_plugin_core::TopicId;
+    use steel_plugin_core::EventKind;
 
     use super::{Event, EventHandler, Plugin, event_handlers, wit};
 
@@ -78,7 +83,7 @@ mod tests {
 
     inventory::submit! {
         EventHandler {
-            topic_id: TopicId(1),
+            kind: EventKind::PlayerJoin,
             priority: 0,
             function: first_handler,
         }
@@ -86,7 +91,7 @@ mod tests {
 
     inventory::submit! {
         EventHandler {
-            topic_id: TopicId(1),
+            kind: EventKind::PlayerLeave,
             priority: 0,
             function: second_handler,
         }

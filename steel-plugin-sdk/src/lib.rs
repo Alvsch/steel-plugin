@@ -31,7 +31,7 @@ pub mod __export {
 
     // Used by #[event_handler].
     pub use crate::{event::Event, registration::EventHandler};
-    pub use steel_plugin_core::TopicId;
+    pub use steel_plugin_core::EventKind;
 
     // Used by #[rpc_export].
     pub use crate::registration::RpcMethod;

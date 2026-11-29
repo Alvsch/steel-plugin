@@ -1,20 +1,28 @@
 mod handler;
 
+use std::sync::Arc;
+
 use crate::{
     error::PluginContractError,
-    linker::host::plugin_sdk::event::{self, Event, PlayerJoinEvent, PlayerLeaveEvent},
-    plugin::{Plugin, PluginState, PluginStore},
+    linker::host::plugin_sdk::event,
+    plugin::{Plugin, PluginResources, PluginRuntime, PluginState},
 };
 
-use steel_core::plugin_api::PluginApi;
-use steel_plugin_core::{TopicId, fnv1a_32};
+use steel_core::plugin_api::{
+    event::{
+        PluginEvent,
+        player::{PlayerJoinEvent, PlayerLeaveEvent},
+    },
+    text_components::TextComponent,
+};
 
 pub(crate) use handler::{HandlerFn, HandlerRegistry};
+use steel_plugin_core::EventKind;
 
 impl event::Host for PluginState {
-    fn register_event(&mut self, handler_id: u32, topic_id: u32, priority: i32) {
+    fn register_event(&mut self, handler_id: u32, kind: u32, priority: i32) {
         self.host.handler_registry.write().subscribe(
-            TopicId(topic_id),
+            EventKind::from_repr(kind).expect("should be valid"),
             self.meta.name.clone(),
             handler_id,
             priority as i8,
@@ -22,49 +30,53 @@ impl event::Host for PluginState {
     }
 }
 
-pub(crate) trait WasmEvent {
-    fn topic_id(&self) -> TopicId;
-    fn into_wasm(self, store: &mut PluginStore) -> wasmtime::Result<Event>;
+pub(crate) trait WasmEvent: PluginEvent {
+    fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event>;
+    fn raise(&mut self, returned: event::Event);
 }
 
-impl WasmEvent for PluginApi {
-    fn topic_id(&self) -> TopicId {
-        TopicId(match self {
-            PluginApi::PlayerJoinEvent(_) => fnv1a_32(b"PlayerJoinEvent"),
-            PluginApi::PlayerLeaveEvent(_) => fnv1a_32(b"PlayerLeaveEvent"),
-        })
+impl WasmEvent for PlayerJoinEvent {
+    fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
+        Ok(event::Event::PlayerJoinEvent(event::PlayerJoinEvent {
+            player: resources.table.push(Arc::clone(&self.player))?,
+            disconnect: None,
+        }))
     }
 
-    fn into_wasm(self, store: &mut PluginStore) -> wasmtime::Result<Event> {
-        let data = store.data_mut();
-        match self {
-            PluginApi::PlayerJoinEvent(player) => {
-                let wasm_player = data.resources.push_player(player)?;
-                Ok(Event::PlayerJoinEvent(PlayerJoinEvent {
-                    player: wasm_player,
-                }))
-            }
-            PluginApi::PlayerLeaveEvent(player) => {
-                let wasm_player = data.resources.push_player(player)?;
-                Ok(Event::PlayerLeaveEvent(PlayerLeaveEvent {
-                    player: wasm_player,
-                }))
-            }
+    fn raise(&mut self, returned: event::Event) {
+        let event::Event::PlayerJoinEvent(event) = returned else {
+            return;
+        };
+        if let Some(reason) = event.disconnect {
+            self.disconnect = Some(TextComponent::plain(reason));
         }
     }
 }
 
-fn dispatch_event<E: WasmEvent>(
+impl WasmEvent for PlayerLeaveEvent {
+    fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
+        Ok(event::Event::PlayerLeaveEvent(event::PlayerLeaveEvent {
+            player: resources.table.push(Arc::clone(&self.player))?,
+        }))
+    }
+
+    fn raise(&mut self, _returned: event::Event) {}
+}
+
+fn dispatch_event(
     plugin: &Plugin,
-    event: E,
+    event: &mut dyn WasmEvent,
     handler: HandlerFn,
 ) -> Result<(), PluginContractError> {
     let mut runtime = plugin.runtime.lock();
-    let crate::plugin::PluginRuntime { store, bindings } = &mut *runtime;
-    let event = event.into_wasm(store)?;
-    bindings
-        .host_plugin_sdk_plugin_api()
-        .call_event_handler(&mut *store, handler, event)?;
+    let PluginRuntime { store, bindings } = &mut *runtime;
+
+    let arg1 = event.lower(&mut store.data_mut().resources)?;
+    let returned =
+        bindings
+            .host_plugin_sdk_plugin_api()
+            .call_event_handler(&mut *store, handler, &arg1)?;
+    event.raise(returned);
 
     Ok(())
 }
