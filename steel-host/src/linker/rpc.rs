@@ -47,7 +47,7 @@ impl PluginResources {
 }
 
 impl rpc::Host for PluginState {
-    async fn resolve_method(
+    fn resolve_method(
         &mut self,
         plugin_name: String,
         method_name: String,
@@ -71,7 +71,7 @@ impl rpc::Host for PluginState {
     }
 }
 impl HostMethod for PluginState {
-    async fn dispatch(
+    fn dispatch(
         &mut self,
         resource: Resource<rpc::Method>,
         data: Vec<u8>,
@@ -81,16 +81,15 @@ impl HostMethod for PluginState {
             .get_method(resource)
             .expect("unknown resource");
 
-        let mut runtime = method.plugin.runtime.lock().await;
+        let mut runtime = method.plugin.runtime.lock();
         let PluginRuntime { store, bindings } = &mut *runtime;
         bindings
             .host_plugin_sdk_plugin_api()
             .call_rpc(store, &method.name, &data)
-            .await
             .expect("failed to run rpc")
     }
 
-    async fn drop(&mut self, resource: Resource<rpc::Method>) -> wasmtime::Result<()> {
+    fn drop(&mut self, resource: Resource<rpc::Method>) -> wasmtime::Result<()> {
         if resource.owned() {
             self.resources.delete_method(resource)?;
         }

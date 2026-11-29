@@ -1,15 +1,15 @@
 use crate::linker::event::HandlerRegistry;
+use crate::plugin::Plugin;
 use crate::plugin::PluginHandle;
-use crate::{error::PluginContractError, plugin::Plugin};
 use std::{
     collections::HashMap,
     sync::{Arc, Weak},
 };
-use steel_utils::locks::{AsyncRwLock, SyncRwLock};
+use steel_utils::locks::SyncRwLock;
 use tracing::warn;
 
 pub(crate) struct HostState {
-    pub(crate) handler_registry: AsyncRwLock<HandlerRegistry>,
+    pub(crate) handler_registry: SyncRwLock<HandlerRegistry>,
     plugins: SyncRwLock<HashMap<String, Weak<Plugin>>>,
 }
 
@@ -23,7 +23,7 @@ impl HostState {
     #[must_use]
     pub(crate) fn new() -> Self {
         Self {
-            handler_registry: AsyncRwLock::new(HandlerRegistry::new()),
+            handler_registry: SyncRwLock::new(HandlerRegistry::new()),
             plugins: SyncRwLock::new(HashMap::new()),
         }
     }
@@ -33,7 +33,7 @@ impl HostState {
         self.plugins.read().get(plugin_name).and_then(Weak::upgrade)
     }
 
-    pub(crate) async fn unregister_plugin(&self, plugin_name: &str) {
+    pub(crate) fn unregister_plugin(&self, plugin_name: &str) {
         if self.plugins.write().remove(plugin_name).is_none() {
             warn!("attempted to unregister plugin '{plugin_name}' but it was not registered");
             return;
@@ -41,19 +41,16 @@ impl HostState {
 
         self.handler_registry
             .write()
-            .await
             .unsubscribe_plugin(plugin_name);
     }
 
-    pub(crate) async fn register(&self, plugin: &PluginHandle) -> Result<(), PluginContractError> {
-        let runtime = plugin.runtime.lock().await;
+    pub(crate) fn register(&self, plugin: &PluginHandle) {
+        let runtime = plugin.runtime.lock();
         let store = &runtime.store;
         let data = store.data();
 
         self.plugins
             .write()
             .insert(data.meta.name.clone(), Arc::downgrade(plugin));
-
-        Ok(())
     }
 }

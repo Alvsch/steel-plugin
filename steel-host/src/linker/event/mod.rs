@@ -12,8 +12,8 @@ use steel_plugin_core::{TopicId, fnv1a_32};
 pub(crate) use handler::{HandlerFn, HandlerRegistry};
 
 impl event::Host for PluginState {
-    async fn register_event(&mut self, handler_id: u32, topic_id: u32, priority: i32) {
-        self.host.handler_registry.write().await.subscribe(
+    fn register_event(&mut self, handler_id: u32, topic_id: u32, priority: i32) {
+        self.host.handler_registry.write().subscribe(
             TopicId(topic_id),
             self.meta.name.clone(),
             handler_id,
@@ -54,18 +54,17 @@ impl WasmEvent for PluginApi {
     }
 }
 
-async fn dispatch_event<E: WasmEvent>(
+fn dispatch_event<E: WasmEvent>(
     plugin: &Plugin,
     event: E,
     handler: HandlerFn,
 ) -> Result<(), PluginContractError> {
-    let mut runtime = plugin.runtime.lock().await;
+    let mut runtime = plugin.runtime.lock();
     let crate::plugin::PluginRuntime { store, bindings } = &mut *runtime;
     let event = event.into_wasm(store)?;
     bindings
         .host_plugin_sdk_plugin_api()
-        .call_event_handler(&mut *store, handler, event)
-        .await?;
+        .call_event_handler(&mut *store, handler, event)?;
 
     Ok(())
 }

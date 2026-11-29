@@ -49,7 +49,7 @@ impl HandlerRegistry {
         entries.insert(pos, entry);
     }
 
-    pub(crate) async fn dispatch_topic<E: WasmEvent + Clone>(&self, event: E, host: &HostState) {
+    pub(crate) fn dispatch_topic<E: WasmEvent + Clone>(&self, event: E, host: &HostState) {
         let handlers = self.get_handlers(event.topic_id());
         for handler in handlers {
             let Some(plugin) = host.resolve_plugin(&handler.plugin_name) else {
@@ -57,7 +57,7 @@ impl HandlerRegistry {
                 warn!("orphaned handler");
                 continue;
             };
-            if let Err(err) = dispatch_event(&plugin, event.clone(), handler.handler_fn).await {
+            if let Err(err) = dispatch_event(&plugin, event.clone(), handler.handler_fn) {
                 // TODO: track contract violations
                 error!("plugin contract violation during event dispatch: {err}");
             }

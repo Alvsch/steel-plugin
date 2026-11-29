@@ -11,8 +11,7 @@ pub type HostLinker = Linker<PluginState>;
 
 wasmtime::component::bindgen!({
     path: "../wit",
-    exports: { default: async | trappable },
-    imports: { default: async },
+    exports: { default: trappable },
 });
 
 pub fn add_to_linker(linker: &mut HostLinker) -> wasmtime::Result<()> {

@@ -12,7 +12,7 @@ use crate::plugin::{PluginRuntime, PluginState};
 use crate::state::HostState;
 
 use steel_core::plugin_api::PluginApi;
-use steel_utils::locks::AsyncMutex;
+use steel_utils::locks::SyncMutex;
 
 /// Owns the Wasmtime engine, loaded plugins, and host-side plugin services.
 pub struct WasmHost {
@@ -46,28 +46,24 @@ impl WasmHost {
     }
 
     /// Compile and instantiate a discovered plugin.
-    pub async fn load_plugin(
-        &self,
-        discovered: DiscoveredPlugin,
-    ) -> Result<PluginHandle, PluginError> {
-        let plugin = self.engine.compile_plugin(&discovered.path).await?;
+    pub fn load_plugin(&self, discovered: DiscoveredPlugin) -> Result<PluginHandle, PluginError> {
+        let plugin = self.engine.compile_plugin(&discovered.path)?;
 
-        let wasi = self.engine.prepare_wasi(&discovered.meta.name).await?;
+        let wasi = self.engine.prepare_wasi(&discovered.meta.name)?;
         let mut store = wasmtime::Store::new(
             &self.engine.engine,
             PluginState::new(self.state.clone(), wasi, discovered.meta),
         );
-        let bindings = PluginWorld::instantiate_async(&mut store, &plugin, &self.engine.linker)
-            .await
+        let bindings = PluginWorld::instantiate(&mut store, &plugin, &self.engine.linker)
             .map_err(PluginError::InvalidModule)?;
 
         let name = store.data().meta.name.clone();
         let instance = Arc::new(Plugin {
             name,
-            runtime: AsyncMutex::new(PluginRuntime { store, bindings }),
+            runtime: SyncMutex::new(PluginRuntime { store, bindings }),
         });
 
-        self.state.register(&instance).await?;
+        self.state.register(&instance);
 
         Ok(instance)
     }
@@ -79,12 +75,10 @@ impl WasmHost {
     }
 
     /// Dispatch a Steel event to the plugins that registered for its topic.
-    pub async fn dispatch_event(&self, event: PluginApi) {
+    pub fn dispatch_event(&self, event: PluginApi) {
         self.state
             .handler_registry
             .read()
-            .await
-            .dispatch_topic(event, &self.state)
-            .await
+            .dispatch_topic(event, &self.state);
     }
 }

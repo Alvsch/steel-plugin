@@ -1,13 +1,13 @@
 use anyhow::Context;
-use steel_host::{PluginHost, PluginStatus, discover_plugins};
+use steel_host::{PluginStatus, WasmHost, discover_plugins};
 
 mod fixtures;
 
-#[tokio::test]
-async fn discover_orders_provider_before_consumer() -> anyhow::Result<()> {
-    let fixture = fixtures::setup_layout().await?;
+#[test]
+fn discover_orders_provider_before_consumer() -> anyhow::Result<()> {
+    let fixture = fixtures::setup_layout()?;
 
-    let discovered = discover_plugins(&fixture.plugin).await?;
+    let discovered = discover_plugins(&fixture.plugin)?;
     let names: Vec<String> = discovered
         .into_iter()
         .map(|plugin| plugin.meta.name)
@@ -34,19 +34,19 @@ async fn discover_orders_provider_before_consumer() -> anyhow::Result<()> {
     Ok(())
 }
 
-#[tokio::test]
-async fn lifecycle_load_enable_disable_all_fixtures() -> anyhow::Result<()> {
+#[test]
+fn lifecycle_load_enable_disable_all_fixtures() -> anyhow::Result<()> {
     tracing_subscriber::fmt().init();
 
-    let fixture = fixtures::setup_layout().await?;
-    let discovered = discover_plugins(&fixture.plugin).await?;
+    let fixture = fixtures::setup_layout()?;
+    let discovered = discover_plugins(&fixture.plugin)?;
 
     assert!(
         !discovered.is_empty(),
         "expected at least one plugin fixture to be discovered",
     );
 
-    let host = PluginHost::new(fixture.data.clone())
+    let host = WasmHost::new(fixture.data.clone())
         .map_err(|err| anyhow::anyhow!("failed to construct PluginHost: {err}"))?;
 
     let plugin_names: Vec<String> = discovered
@@ -58,11 +58,10 @@ async fn lifecycle_load_enable_disable_all_fixtures() -> anyhow::Result<()> {
     for discovered_plugin in discovered {
         let plugin = host
             .load_plugin(discovered_plugin)
-            .await
             .expect("failed to load plugin");
-        assert_eq!(plugin.status().await, PluginStatus::Disabled);
-        plugin.enable().await.expect("failed to enable plugin");
-        assert_eq!(plugin.status().await, PluginStatus::Enabled);
+        assert_eq!(plugin.status(), PluginStatus::Disabled);
+        plugin.enable().expect("failed to enable plugin");
+        assert_eq!(plugin.status(), PluginStatus::Enabled);
         enabled_plugins.push(plugin);
     }
 
@@ -82,8 +81,8 @@ async fn lifecycle_load_enable_disable_all_fixtures() -> anyhow::Result<()> {
     //     .expect("failed to dispatch event");
 
     while let Some(plugin) = enabled_plugins.pop() {
-        plugin.disable().await.expect("failed to disable plugin");
-        assert_eq!(plugin.status().await, PluginStatus::Disabled);
+        plugin.disable().expect("failed to disable plugin");
+        assert_eq!(plugin.status(), PluginStatus::Disabled);
     }
 
     for plugin_name in &plugin_names {

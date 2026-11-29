@@ -1,7 +1,7 @@
 mod resource;
 mod state;
 
-use steel_utils::locks::AsyncMutex;
+use steel_utils::locks::SyncMutex;
 use wasmtime::Store;
 
 use crate::linker::PluginWorld;
@@ -17,7 +17,7 @@ pub(crate) type PluginStore = Store<PluginState>;
 
 pub struct Plugin {
     pub(crate) name: String,
-    pub(crate) runtime: AsyncMutex<PluginRuntime>,
+    pub(crate) runtime: SyncMutex<PluginRuntime>,
 }
 
 pub(crate) struct PluginRuntime {
@@ -33,31 +33,29 @@ impl Plugin {
     }
 
     /// The plugin's current lifecycle status.
-    pub async fn status(&self) -> PluginStatus {
-        self.runtime.lock().await.store.data().status
+    pub fn status(&self) -> PluginStatus {
+        self.runtime.lock().store.data().status
     }
 
     /// Invoke the plugin's enable hook and mark it enabled.
-    pub async fn enable(&self) -> Result<(), crate::error::PluginContractError> {
-        let mut runtime = self.runtime.lock().await;
+    pub fn enable(&self) -> Result<(), crate::error::PluginContractError> {
+        let mut runtime = self.runtime.lock();
         let PluginRuntime { store, bindings } = &mut *runtime;
         bindings
             .host_plugin_sdk_plugin_api()
-            .call_on_enable(&mut *store)
-            .await?;
+            .call_on_enable(&mut *store)?;
 
         store.data_mut().status = PluginStatus::Enabled;
         Ok(())
     }
 
     /// Invoke the plugin's disable hook and unregister it from the host.
-    pub async fn disable(&self) -> Result<(), crate::error::PluginContractError> {
-        let mut runtime = self.runtime.lock().await;
+    pub fn disable(&self) -> Result<(), crate::error::PluginContractError> {
+        let mut runtime = self.runtime.lock();
         let PluginRuntime { store, bindings } = &mut *runtime;
         bindings
             .host_plugin_sdk_plugin_api()
-            .call_on_disable(&mut *store)
-            .await?;
+            .call_on_disable(&mut *store)?;
 
         let (host, name) = {
             let data = store.data_mut();
@@ -65,7 +63,7 @@ impl Plugin {
             (data.host.clone(), data.meta.name.clone())
         };
         drop(runtime);
-        host.unregister_plugin(&name).await;
+        host.unregister_plugin(&name);
         Ok(())
     }
 }

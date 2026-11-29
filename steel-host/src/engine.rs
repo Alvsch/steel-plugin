@@ -3,7 +3,6 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use tokio::fs::create_dir_all;
 use wasmtime::{
     Cache, CacheConfig, Config, Engine,
     component::{Component, Linker},
@@ -30,7 +29,7 @@ impl WasmEngine {
     pub(super) fn with_config(config: Config, data_folder: PathBuf) -> wasmtime::Result<Self> {
         let engine = Engine::new(&config)?;
         let mut linker = Linker::new(&engine);
-        p2::add_to_linker_async(&mut linker)?;
+        p2::add_to_linker_sync(&mut linker)?;
         linker::add_to_linker(&mut linker)?;
         Ok(Self {
             engine,
@@ -39,26 +38,22 @@ impl WasmEngine {
         })
     }
 
-    pub async fn compile_plugin(&self, file_path: &Path) -> Result<Component, PluginError> {
-        let bytes = tokio::fs::read(file_path)
-            .await
-            .map_err(|err| match err.kind() {
-                ErrorKind::NotFound => PluginError::NotFound {
-                    file_path: file_path.to_path_buf(),
-                },
-                _ => PluginError::Io(err),
-            })?;
+    pub fn compile_plugin(&self, file_path: &Path) -> Result<Component, PluginError> {
+        let bytes = std::fs::read(file_path).map_err(|err| match err.kind() {
+            ErrorKind::NotFound => PluginError::NotFound {
+                file_path: file_path.to_path_buf(),
+            },
+            _ => PluginError::Io(err),
+        })?;
 
         let component = Component::new(&self.engine, &bytes).map_err(PluginError::InvalidModule)?;
 
         Ok(component)
     }
 
-    pub async fn prepare_wasi(&self, plugin_name: &str) -> Result<WasiCtx, PluginError> {
+    pub fn prepare_wasi(&self, plugin_name: &str) -> Result<WasiCtx, PluginError> {
         let plugin_data_folder = self.data_folder.join(plugin_name);
-        create_dir_all(&plugin_data_folder)
-            .await
-            .map_err(PluginError::Io)?;
+        std::fs::create_dir_all(&plugin_data_folder).map_err(PluginError::Io)?;
 
         let wasi = WasiCtxBuilder::new()
             .preopened_dir(&plugin_data_folder, "/", FsPerms::ReadWrite)

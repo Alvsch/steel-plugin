@@ -7,6 +7,7 @@ mod state;
 mod utils;
 
 pub use crate::error::{PluginContractError, PluginError};
+pub use crate::host::WasmHost;
 pub use crate::plugin::{Plugin, PluginHandle, PluginStatus};
 pub use crate::utils::discover::{DiscoveredPlugin, discover_plugins};
 pub use steel_core::plugin_api::PluginApi;

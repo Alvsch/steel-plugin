@@ -39,7 +39,7 @@ impl PluginResources {
 impl player::Host for PluginState {}
 
 impl player::HostPlayer for PluginState {
-    async fn get_health(&mut self, res: Resource<player::Player>) -> f32 {
+    fn get_health(&mut self, res: Resource<player::Player>) -> f32 {
         let player = self
             .resources
             .table
@@ -48,7 +48,7 @@ impl player::HostPlayer for PluginState {
         player.provider.get_health()
     }
 
-    async fn drop(&mut self, res: Resource<player::Player>) -> wasmtime::Result<()> {
+    fn drop(&mut self, res: Resource<player::Player>) -> wasmtime::Result<()> {
         if res.owned() {
             self.resources.delete_player(res)?;
         }

@@ -25,18 +25,14 @@ pub fn workspace_root() -> PathBuf {
         .to_path_buf()
 }
 
-pub async fn setup_layout() -> anyhow::Result<FixtureLayout> {
+pub fn setup_layout() -> anyhow::Result<FixtureLayout> {
     let temp_dir = TempDir::new().context("failed to create temporary directory")?;
     let root = temp_dir.path().to_path_buf();
     let plugin_dir = root.join("plugins");
     let data_dir = root.join("data");
 
-    create_dir_all(&plugin_dir)
-        .await
-        .context("failed to create plugin fixture directory")?;
-    create_dir_all(&data_dir)
-        .await
-        .context("failed to create plugin data directory")?;
+    std::fs::create_dir_all(&plugin_dir).context("failed to create plugin fixture directory")?;
+    std::fs::create_dir_all(&data_dir).context("failed to create plugin data directory")?;
 
     let artifact_dir = workspace_root().join("target/wasm32-wasip2/profiling");
     for file_name in FIXTURE_WASM_FILES {
@@ -50,7 +46,7 @@ pub async fn setup_layout() -> anyhow::Result<FixtureLayout> {
 
         let dst = plugin_dir.join(file_name);
         println!("{}", dst.display());
-        copy(&src, &dst).await.with_context(|| {
+        std::fs::copy(&src, &dst).with_context(|| {
             format!(
                 "failed to copy wasm fixture from '{}' to '{}'",
                 src.display(),

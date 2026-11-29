@@ -8,12 +8,12 @@ use std::path::Path;
 
 use steel_host::{PluginHost, discover_plugins};
 
-async fn load_all(plugin_dir: &Path, data_dir: &Path) -> anyhow::Result<()> {
-    let discovered = discover_plugins(plugin_dir).await?;
+fn load_all(plugin_dir: &Path, data_dir: &Path) -> anyhow::Result<()> {
+    let discovered = discover_plugins(plugin_dir)?;
     let host = PluginHost::new(data_dir)?;
 
     for plugin in discovered {
-        host.load_plugin(plugin).await?.enable().await?;
+        host.load_plugin(plugin)?.enable()?;
     }
 
     Ok(())

@@ -8,7 +8,6 @@ use std::{
 };
 use steel_plugin_core::PluginMeta;
 use steel_plugin_core::STEEL_API_VERSION;
-use tokio::fs::{read, read_dir};
 use tracing::warn;
 
 /// A plugin's metadata and the path to its WebAssembly component.
@@ -21,17 +20,13 @@ pub struct DiscoveredPlugin {
 }
 
 /// Discover plugins in a directory, ordered so dependencies precede dependents.
-pub async fn discover_plugins(
-    plugin_dir: impl AsRef<Path>,
-) -> anyhow::Result<Vec<DiscoveredPlugin>> {
+pub fn discover_plugins(plugin_dir: impl AsRef<Path>) -> anyhow::Result<Vec<DiscoveredPlugin>> {
     let mut plugins = Vec::new();
 
-    let mut dir = read_dir(plugin_dir)
-        .await
-        .context("failed to read plugin_dir")?;
+    let mut dir = std::fs::read_dir(plugin_dir).context("failed to read plugin_dir")?;
 
-    while let Some(entry) = dir.next_entry().await? {
-        let file_type = entry.file_type().await?;
+    while let Some(entry) = dir.next().transpose()? {
+        let file_type = entry.file_type()?;
         let file_path = entry.path();
 
         if file_type.is_file() {
@@ -41,7 +36,7 @@ pub async fn discover_plugins(
             {
                 continue;
             }
-            match discover(&file_path).await {
+            match discover(&file_path) {
                 Ok(plugin_meta) => plugins.push(DiscoveredPlugin {
                     meta: plugin_meta,
                     path: file_path.canonicalize()?,
@@ -76,8 +71,8 @@ pub async fn discover_plugins(
     Ok(topology)
 }
 
-async fn discover(file_path: &Path) -> anyhow::Result<PluginMeta> {
-    let bytes = read(&file_path).await.context("failed to read file_path")?;
+fn discover(file_path: &Path) -> anyhow::Result<PluginMeta> {
+    let bytes = std::fs::read(file_path).context("failed to read file_path")?;
     let meta_section = read_custom_section(&bytes, "steel-api::plugin::metadata")?
         .context("missing plugin meta")?;
 
