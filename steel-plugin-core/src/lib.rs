@@ -29,38 +29,31 @@ impl PluginMeta {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
-pub struct TopicId(pub u32);
-
-#[must_use]
-pub const fn fnv1a_32(bytes: &[u8]) -> u32 {
-    let mut hash: u32 = 0x811C_9DC5;
-    let mut i = 0;
-
-    while i < bytes.len() {
-        hash ^= bytes[i] as u32;
-        hash = hash.wrapping_mul(0x0100_0193);
-        i += 1;
-    }
-
-    hash
+#[derive(
+    Debug,
+    Serialize,
+    Deserialize,
+    Clone,
+    Copy,
+    Hash,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    strum::FromRepr,
+)]
+#[repr(u32)]
+pub enum EventKind {
+    PlayerJoin,
+    PlayerLeave,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::fnv1a_32;
-
-    #[test]
-    fn hash_is_stable_for_same_input() {
-        let a = fnv1a_32(b"PlayerJoinEvent");
-        let b = fnv1a_32(b"PlayerJoinEvent");
-        assert_eq!(a, b);
-    }
-
-    #[test]
-    fn hash_is_different_for_different_input() {
-        let a = fnv1a_32(b"PlayerJoinEvent");
-        let b = fnv1a_32(b"PlayerLeaveEvent");
-        assert_ne!(a, b);
+impl From<&str> for EventKind {
+    fn from(value: &str) -> Self {
+        match value {
+            "PlayerJoinEvent" => Self::PlayerJoin,
+            "PlayerLeaveEvent" => Self::PlayerLeave,
+            _ => unreachable!(),
+        }
     }
 }
