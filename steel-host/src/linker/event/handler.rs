@@ -1,5 +1,5 @@
 use crate::{
-    linker::event::{WasmEvent, dispatch_event},
+    linker::event::{WasmEvent, call_handler},
     state::HostState,
 };
 use std::collections::HashMap;
@@ -62,7 +62,7 @@ impl HandlerRegistry {
                 warn!("orphaned handler");
                 continue;
             };
-            if let Err(err) = dispatch_event(&plugin, event, handler.handler_fn) {
+            if let Err(err) = call_handler(&plugin, event, handler.handler_fn) {
                 // TODO: track contract violations
                 error!("plugin contract violation during event dispatch: {err}");
             }

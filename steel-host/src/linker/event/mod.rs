@@ -83,7 +83,7 @@ wasm_events! {
     EventKind::PlayerLeave => PlayerLeaveEvent,
 }
 
-fn dispatch_event(
+fn call_handler(
     plugin: &Plugin,
     event: &mut dyn WasmEvent,
     handler: HandlerFn,
