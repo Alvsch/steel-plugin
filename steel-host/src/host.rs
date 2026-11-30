@@ -83,16 +83,11 @@ impl PluginHost for WasmHost {
         true
     }
 
-    fn dispatch_event(
-        &self,
-        kind: EventKind,
-        mut event: Box<dyn Any + Send>,
-    ) -> Box<dyn Any + Send> {
+    fn dispatch_event(&self, kind: EventKind, event: &mut (dyn Any + Send)) {
         let ev = as_wasm_event(kind, &mut *event).expect("event type does not match its kind");
         self.state
             .handler_registry
             .read()
             .dispatch_topic(kind, ev, &self.state);
-        event
     }
 }

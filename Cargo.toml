@@ -38,8 +38,8 @@ steel-plugin-sdk = { path = "steel-plugin-sdk" }
 steel-plugin-macros = { path = "steel-plugin-macros" }
 steel-plugin-core = { path = "steel-plugin-core" }
 
-steel-core = { git = "https://github.com/Alvsch/SteelMC", rev = "6510a8d4c0e7520de2b39f8f6e731a7cc4fa4203" }
-steel-utils = { git = "https://github.com/Alvsch/SteelMC", rev = "6510a8d4c0e7520de2b39f8f6e731a7cc4fa4203" }
+steel-core = { git = "https://github.com/Alvsch/SteelMC", rev = "2bcd54eaa09989a34846a64d25012a1fdb3eec84" }
+steel-utils = { git = "https://github.com/Alvsch/SteelMC", rev = "2bcd54eaa09989a34846a64d25012a1fdb3eec84" }
 
 tokio = { version = "1.54.1", features = ["macros", "rt", "rt-multi-thread", "fs"] }
 
