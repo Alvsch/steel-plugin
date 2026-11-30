@@ -9,7 +9,7 @@ use crate::PluginHandle;
 use crate::WasmtimeConfig;
 use crate::engine::WasmEngine;
 use crate::linker::PluginWorld;
-use crate::linker::event::WasmEvent;
+use crate::linker::event::as_wasm_event;
 use crate::plugin::{PluginRuntime, PluginState};
 use crate::state::HostState;
 
@@ -88,15 +88,11 @@ impl PluginHost for WasmHost {
         kind: EventKind,
         mut event: Box<dyn Any + Send>,
     ) -> Box<dyn Any + Send> {
-        {
-            let event = event
-                .downcast_mut::<&mut dyn WasmEvent>()
-                .expect("should be value");
-            self.state
-                .handler_registry
-                .read()
-                .dispatch_topic(kind, *event, &self.state);
-        }
+        let ev = as_wasm_event(kind, &mut *event).expect("event type does not match its kind");
+        self.state
+            .handler_registry
+            .read()
+            .dispatch_topic(kind, ev, &self.state);
         event
     }
 }

@@ -63,6 +63,26 @@ impl WasmEvent for PlayerLeaveEvent {
     fn raise(&mut self, _returned: event::Event) {}
 }
 
+macro_rules! wasm_events {
+    ($($kind:path => $ty:ty),* $(,)?) => {
+        pub fn as_wasm_event(
+            kind: EventKind,
+            any: &mut (dyn std::any::Any + Send),
+        ) -> Option<&mut dyn WasmEvent> {
+            match kind {
+                $($kind => any
+                    .downcast_mut::<$ty>()
+                    .map(|e| e as &mut dyn WasmEvent),)*
+            }
+        }
+    };
+}
+
+wasm_events! {
+    EventKind::PlayerJoin => PlayerJoinEvent,
+    EventKind::PlayerLeave => PlayerLeaveEvent,
+}
+
 fn dispatch_event(
     plugin: &Plugin,
     event: &mut dyn WasmEvent,
