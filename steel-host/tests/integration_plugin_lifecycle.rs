@@ -72,14 +72,6 @@ fn lifecycle_load_enable_disable_all_fixtures() -> anyhow::Result<()> {
         );
     }
 
-    // host.state
-    //     .handler_registry
-    //     .write()
-    //     .await
-    //     .dispatch_topic(FakeEvent)
-    //     .await
-    //     .expect("failed to dispatch event");
-
     while let Some(plugin) = enabled_plugins.pop() {
         plugin.disable().expect("failed to disable plugin");
         assert_eq!(plugin.status(), PluginStatus::Disabled);
