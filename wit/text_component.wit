@@ -1,0 +1,57 @@
+package host:plugin-sdk@0.3.0;
+
+interface text-component {
+    enum color {
+        black, dark-blue, dark-green, dark-aqua,
+        dark-red, dark-purple, gold, gray,
+        dark-gray, blue, green, aqua,
+        red, light-purple, yellow, white,
+    }
+
+    variant click-event {
+        open-url(string),
+        run-command(string),
+        suggest-command(string),
+        change-page(u32),
+        copy-to-clipboard(string),
+    }
+
+    variant hover-event {
+        show-text(text-component),
+    }
+
+    record interactions {
+        insertion: option<string>,
+        click: option<click-event>,
+        hover: option<hover-event>,
+    }
+
+    resource text-component {
+        constructor();
+
+        plain: static func(text: string) -> text-component;
+
+        add-child: func(child: text-component);
+        add-children: func(children: list<text-component>);
+
+        insertion: func(insertion: string);
+        click-event: func(click: click-event);
+        hover-event: func(hover: hover-event);
+
+        color: func(color: color);
+        color-hex: func(color: string);
+        font: func(font: string);
+        bold: func(value: bool);
+        italic: func(value: bool);
+        underlined: func(value: bool);
+        strikethrough: func(value: bool);
+        obfuscated: func(value: bool);
+        shadow-color: func(a: u8, r: u8, g: u8, b: u8);
+        reset: func();
+
+        clone: func() -> text-component;
+
+        from-json: static func(json: string) -> result<text-component, string>;
+        to-json: func() -> string;
+    }
+}

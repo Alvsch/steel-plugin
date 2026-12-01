@@ -16,6 +16,8 @@ world plugin-world {
     import player;
     import rpc;
     import event;
+    import server;
+    import text-component;
 
     export plugin-api;
 }

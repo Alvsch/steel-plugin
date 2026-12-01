@@ -1,0 +1,29 @@
+package host:plugin-sdk@0.3.0;
+
+interface server {
+    use player.{player};
+
+    resource server {
+        // version: func() -> version-info;
+
+        // motd: func() -> string;
+        // set-motd: func(motd: string);
+
+        // max-players: func() -> u32;
+        // online-count: func() -> u32;
+
+        // players: func() -> list<player>;
+        // player-by-uuid: func(id: uuid) -> option<player>;
+        // player-by-name: func(name: string) -> option<player>;
+
+        // worlds: func() -> list<world>;
+        // world-by-key: func(key: string) -> option<world>;
+
+        // tick-count: func() -> u64;
+        // mspt: func() -> f64;
+
+        // broadcast: func(message: text-component);
+    }
+
+    get-server: func() -> server;
+}
