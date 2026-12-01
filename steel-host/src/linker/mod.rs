@@ -2,6 +2,7 @@ pub mod event;
 pub mod logging;
 pub mod player;
 pub mod rpc;
+pub mod server;
 pub mod text_component;
 
 use wasmtime::component::{HasSelf, Linker};
@@ -11,16 +12,19 @@ use crate::{linker::host::plugin_sdk, plugin::PluginState};
 pub type HostLinker = Linker<PluginState>;
 
 pub type PlayerRep = std::sync::Arc<steel_core::player::Player>;
+pub type ServerRep = std::sync::Arc<steel_core::server::Server>;
 
 wasmtime::component::bindgen!({
     path: "../wit",
     exports: { default: trappable },
     imports: {
-        "host:plugin-sdk/text-component": trappable
+        "host:plugin-sdk/text-component": trappable,
+        "host:plugin-sdk/server": trappable,
     },
     with: {
         "host:plugin-sdk/player.player": PlayerRep,
         "host:plugin-sdk/text-component.text-component": text_components::TextComponent,
+        "host:plugin-sdk/server.server": ServerRep,
     }
 });
 
@@ -30,5 +34,6 @@ pub fn add_to_linker(linker: &mut HostLinker) -> wasmtime::Result<()> {
     plugin_sdk::rpc::add_to_linker::<_, HasSelf<_>>(linker, |state| state)?;
     plugin_sdk::event::add_to_linker::<_, HasSelf<_>>(linker, |state| state)?;
     plugin_sdk::text_component::add_to_linker::<_, HasSelf<_>>(linker, |state| state)?;
+    plugin_sdk::server::add_to_linker::<_, HasSelf<_>>(linker, |state| state)?;
     Ok(())
 }
