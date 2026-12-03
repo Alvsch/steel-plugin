@@ -5,8 +5,11 @@ use wasmtime::{component::Resource, error::Context};
 
 use crate::{
     linker::{
-        PlayerRep, ServerRep,
-        host::plugin_sdk::server::{self, HostServer},
+        PlayerRep, ServerRep, data,
+        host::plugin_sdk::{
+            data::Uuid,
+            server::{self, HostServer, VersionInfo},
+        },
     },
     plugin::PluginState,
 };
@@ -14,6 +17,17 @@ use crate::{
 pub static SERVER: OnceLock<Weak<steel_core::server::Server>> = OnceLock::new();
 
 impl server::Host for PluginState {
+    fn version(&mut self) -> wasmtime::Result<VersionInfo> {
+        Ok(VersionInfo {
+            minecraft: steel_utils::version::MINECRAFT_VERSION.to_string(),
+            protocol: steel_core::plugin_api::CURRENT_MC_PROTOCOL,
+            resource_pack: steel_utils::version::RESOURCE_PACK_VERSION.to_string(),
+            data_pack: steel_utils::version::DATA_PACK_VERSION.to_string(),
+            steel_version: steel_core::plugin_api::STEEL_VERSION.to_string(),
+            steel_hash: steel_core::GIT_HASH_SHORT.to_string(),
+        })
+    }
+
     fn get_server(&mut self) -> wasmtime::Result<Resource<ServerRep>> {
         let server = SERVER
             .get()
@@ -48,6 +62,25 @@ impl HostServer for PluginState {
             mapped_players.push(self.resources.table.push(player)?);
         }
         Ok(mapped_players)
+    }
+
+    fn player_by_uuid(
+        &mut self,
+        this: Resource<ServerRep>,
+        uuid: Uuid,
+    ) -> wasmtime::Result<Option<Resource<PlayerRep>>> {
+        let uuid = data::wasm_to_uuid(uuid);
+        let player = self
+            .resources
+            .table
+            .get(&this)?
+            .get_players()
+            .into_iter()
+            .find(|player| player.gameprofile.id() == uuid);
+
+        Ok(player
+            .map(|player| self.resources.table.push(player))
+            .transpose()?)
     }
 
     fn player_by_name(

@@ -5,11 +5,9 @@ use crate::{
     plugin::PluginResources,
 };
 
-use steel_core::plugin_api::{
-    event::player::{PlayerJoinEvent, PlayerLeaveEvent},
-    text_components::TextComponent,
-};
+use steel_core::plugin_api::event::player::{PlayerJoinEvent, PlayerLeaveEvent};
 use steel_plugin_core::EventKind;
+use text_components::TextComponent;
 
 macro_rules! wasm_events {
     ($($kind:path => $ty:ty),* $(,)?) => {

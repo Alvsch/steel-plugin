@@ -3,16 +3,24 @@ package host:plugin-sdk@0.3.0;
 interface server {
     use player.{player};
     use text-component.{text-component};
+    use data.{uuid};
+
+    record version-info {
+        minecraft: string,
+        protocol: s32,
+        resource-pack: string,
+        data-pack: string,
+        steel-version: string,
+        steel-hash: string,
+    }
 
     resource server {
-        // version: func() -> version-info;
-
         motd: func() -> string;
         max-players: func() -> u32;
         player-count: func() -> u32;
 
         players: func() -> list<player>;
-        // player-by-uuid: func(id: uuid) -> option<player>;
+        player-by-uuid: func(id: uuid) -> option<player>;
         player-by-name: func(name: string) -> option<player>;
 
         // worlds: func() -> list<world>;
@@ -24,5 +32,6 @@ interface server {
         broadcast: func(message: text-component);
     }
 
+    version: func() -> version-info;
     get-server: func() -> server;
 }

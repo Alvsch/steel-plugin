@@ -1,0 +1,8 @@
+package host:plugin-sdk@0.3.0;
+
+interface data {
+    record uuid {
+        hi: u64,
+        lo: u64,
+    }
+}
