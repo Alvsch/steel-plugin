@@ -40,12 +40,30 @@ impl PluginMeta {
     Eq,
     PartialOrd,
     Ord,
+    strum::EnumIter,
     strum::FromRepr,
 )]
 #[repr(u32)]
 pub enum EventKind {
     PlayerJoin,
     PlayerLeave,
+    PlayerChat,
+    PlayerMove,
+    PlayerTeleport,
+    PlayerInteract,
+    PlayerInteractEntity,
+    PlayerDeath,
+    PlayerRespawn,
+    PlayerGamemodeChange,
+
+    BlockBreak,
+    BlockPlace,
+
+    InventoryClick,
+    InventoryOpen,
+    InventoryClose,
+    ItemDrop,
+    CraftItem,
 }
 
 impl From<&str> for EventKind {
@@ -53,7 +71,59 @@ impl From<&str> for EventKind {
         match value {
             "PlayerJoinEvent" => Self::PlayerJoin,
             "PlayerLeaveEvent" => Self::PlayerLeave,
+            "PlayerChatEvent" => Self::PlayerChat,
+            "PlayerMoveEvent" => Self::PlayerMove,
+            "PlayerTeleportEvent" => Self::PlayerTeleport,
+            "PlayerInteractEvent" => Self::PlayerInteract,
+            "PlayerInteractEntityEvent" => Self::PlayerInteractEntity,
+            "PlayerDeathEvent" => Self::PlayerDeath,
+            "PlayerRespawnEvent" => Self::PlayerRespawn,
+            "PlayerGamemodeChangeEvent" => Self::PlayerGamemodeChange,
+            "BlockBreakEvent" => Self::BlockBreak,
+            "BlockPlaceEvent" => Self::BlockPlace,
+            "InventoryClickEvent" => Self::InventoryClick,
+            "InventoryOpenEvent" => Self::InventoryOpen,
+            "InventoryCloseEvent" => Self::InventoryClose,
+            "ItemDropEvent" => Self::ItemDrop,
+            "CraftItemEvent" => Self::CraftItem,
             _ => unreachable!(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use strum::IntoEnumIterator;
+
+    use super::EventKind;
+
+    #[test]
+    fn event_names_map_to_every_kind() {
+        fn event_name(kind: EventKind) -> &'static str {
+            match kind {
+                EventKind::PlayerJoin => "PlayerJoinEvent",
+                EventKind::PlayerLeave => "PlayerLeaveEvent",
+                EventKind::PlayerChat => "PlayerChatEvent",
+                EventKind::PlayerMove => "PlayerMoveEvent",
+                EventKind::PlayerTeleport => "PlayerTeleportEvent",
+                EventKind::PlayerInteract => "PlayerInteractEvent",
+                EventKind::PlayerInteractEntity => "PlayerInteractEntityEvent",
+                EventKind::PlayerDeath => "PlayerDeathEvent",
+                EventKind::PlayerRespawn => "PlayerRespawnEvent",
+                EventKind::PlayerGamemodeChange => "PlayerGamemodeChangeEvent",
+                EventKind::BlockBreak => "BlockBreakEvent",
+                EventKind::BlockPlace => "BlockPlaceEvent",
+                EventKind::InventoryClick => "InventoryClickEvent",
+                EventKind::InventoryOpen => "InventoryOpenEvent",
+                EventKind::InventoryClose => "InventoryCloseEvent",
+                EventKind::ItemDrop => "ItemDropEvent",
+                EventKind::CraftItem => "CraftItemEvent",
+            }
+        }
+
+        for kind in EventKind::iter() {
+            let name = event_name(kind);
+            assert_eq!(EventKind::from(name), kind, "{name}");
         }
     }
 }
