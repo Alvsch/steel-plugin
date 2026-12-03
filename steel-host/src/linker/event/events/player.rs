@@ -1,0 +1,334 @@
+use std::sync::Arc;
+
+use std::str::FromStr;
+use steel_core::{
+    level_data::RespawnData,
+    plugin_api::event::player::{
+        PlayerChatEvent, PlayerDeathEvent, PlayerGamemodeChangeEvent, PlayerInteractEntityEvent,
+        PlayerInteractEvent, PlayerJoinEvent, PlayerLeaveEvent, PlayerMoveEvent,
+        PlayerRespawnEvent, PlayerTeleportEvent,
+    },
+};
+use steel_utils::{
+    BlockPos, Direction, Identifier,
+    types::{GameType, InteractionHand},
+};
+use text_components::TextComponent;
+
+use crate::{
+    linker::{
+        event::WasmEvent,
+        host::plugin_sdk::event::{self},
+    },
+    plugin::PluginResources,
+};
+
+const fn lower_position(x: f64, y: f64, z: f64) -> event::Vector3 {
+    event::Vector3 { x, y, z }
+}
+
+const fn lower_rotation(rotation: (f32, f32)) -> event::Rotation {
+    event::Rotation {
+        yaw: rotation.0,
+        pitch: rotation.1,
+    }
+}
+
+const fn lower_game_mode(game_mode: GameType) -> event::GameMode {
+    match game_mode {
+        GameType::Survival => event::GameMode::Survival,
+        GameType::Creative => event::GameMode::Creative,
+        GameType::Adventure => event::GameMode::Adventure,
+        GameType::Spectator => event::GameMode::Spectator,
+    }
+}
+
+const fn raise_game_mode(game_mode: event::GameMode) -> GameType {
+    match game_mode {
+        event::GameMode::Survival => GameType::Survival,
+        event::GameMode::Creative => GameType::Creative,
+        event::GameMode::Adventure => GameType::Adventure,
+        event::GameMode::Spectator => GameType::Spectator,
+    }
+}
+
+const fn lower_hand(hand: InteractionHand) -> event::InteractionHand {
+    match hand {
+        InteractionHand::MainHand => event::InteractionHand::MainHand,
+        InteractionHand::OffHand => event::InteractionHand::OffHand,
+    }
+}
+
+const fn lower_direction(direction: Direction) -> event::Direction {
+    match direction {
+        Direction::Down => event::Direction::Down,
+        Direction::Up => event::Direction::Up,
+        Direction::North => event::Direction::North,
+        Direction::South => event::Direction::South,
+        Direction::West => event::Direction::West,
+        Direction::East => event::Direction::East,
+    }
+}
+
+impl WasmEvent for PlayerChatEvent {
+    fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
+        Ok(event::Event::PlayerChatEvent(event::PlayerChatEvent {
+            player: resources.table.push(Arc::clone(self.player()))?,
+            message: self.message.clone(),
+            cancelled: self.cancelled,
+        }))
+    }
+
+    fn raise(&mut self, returned: event::Event) {
+        let event::Event::PlayerChatEvent(returned) = returned else {
+            return;
+        };
+        self.message = returned.message;
+        self.cancelled = returned.cancelled;
+    }
+}
+
+impl WasmEvent for PlayerMoveEvent {
+    fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
+        Ok(event::Event::PlayerMoveEvent(event::PlayerMoveEvent {
+            player: resources.table.push(Arc::clone(self.player()))?,
+            start: {
+                let from = self.from();
+                lower_position(from.x, from.y, from.z)
+            },
+            to: lower_position(self.to.x, self.to.y, self.to.z),
+            start_rotation: lower_rotation(self.starting_rotation()),
+            to_rotation: lower_rotation(self.to_rotation),
+            cancelled: self.cancelled,
+        }))
+    }
+
+    fn raise(&mut self, returned: event::Event) {
+        let event::Event::PlayerMoveEvent(returned) = returned else {
+            return;
+        };
+        self.to.x = returned.to.x;
+        self.to.y = returned.to.y;
+        self.to.z = returned.to.z;
+        self.to_rotation = (returned.to_rotation.yaw, returned.to_rotation.pitch);
+        self.cancelled = returned.cancelled;
+    }
+}
+
+impl WasmEvent for PlayerTeleportEvent {
+    fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
+        Ok(event::Event::PlayerTeleportEvent(
+            event::PlayerTeleportEvent {
+                player: resources.table.push(Arc::clone(self.player()))?,
+                start: {
+                    let from = self.from();
+                    lower_position(from.x, from.y, from.z)
+                },
+                to: lower_position(self.to.x, self.to.y, self.to.z),
+                start_rotation: lower_rotation(self.starting_rotation()),
+                to_rotation: lower_rotation(self.to_rotation),
+                cancelled: self.cancelled,
+            },
+        ))
+    }
+
+    fn raise(&mut self, returned: event::Event) {
+        let event::Event::PlayerTeleportEvent(returned) = returned else {
+            return;
+        };
+        self.to.x = returned.to.x;
+        self.to.y = returned.to.y;
+        self.to.z = returned.to.z;
+        self.to_rotation = (returned.to_rotation.yaw, returned.to_rotation.pitch);
+        self.cancelled = returned.cancelled;
+    }
+}
+
+impl WasmEvent for PlayerInteractEvent {
+    fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
+        let block_hit = self.block_hit.as_ref().map(|hit| event::BlockHitResult {
+            location: lower_position(hit.location.x, hit.location.y, hit.location.z),
+            direction: lower_direction(hit.direction),
+            block_pos: super::block::lower_block_pos(hit.block_pos),
+            miss: hit.miss,
+            inside: hit.inside,
+            world_border_hit: hit.world_border_hit,
+        });
+
+        Ok(event::Event::PlayerInteractEvent(
+            event::PlayerInteractEvent {
+                player: resources.table.push(Arc::clone(self.player()))?,
+                hand: lower_hand(self.hand()),
+                item: super::item::lower_item_stack(&self.item),
+                block_hit,
+                cancelled: self.cancelled,
+            },
+        ))
+    }
+
+    fn raise(&mut self, returned: event::Event) {
+        let event::Event::PlayerInteractEvent(returned) = returned else {
+            return;
+        };
+        super::item::raise_item_stack(&mut self.item, returned.item);
+        self.cancelled = returned.cancelled;
+    }
+}
+
+impl WasmEvent for PlayerInteractEntityEvent {
+    fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
+        let uuid = self.entity.uuid().as_u128();
+        Ok(event::Event::PlayerInteractEntityEvent(
+            event::PlayerInteractEntityEvent {
+                player: resources.table.push(Arc::clone(self.player()))?,
+                entity: event::Uuid {
+                    hi: (uuid >> 64) as u64,
+                    lo: uuid as u64,
+                },
+                hand: lower_hand(self.hand()),
+                item: super::item::lower_item_stack(&self.item),
+                cancelled: self.cancelled,
+            },
+        ))
+    }
+
+    fn raise(&mut self, returned: event::Event) {
+        let event::Event::PlayerInteractEntityEvent(returned) = returned else {
+            return;
+        };
+        super::item::raise_item_stack(&mut self.item, returned.item);
+        self.cancelled = returned.cancelled;
+    }
+}
+
+impl WasmEvent for PlayerDeathEvent {
+    fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
+        let death_message = self
+            .death_message
+            .as_ref()
+            .map(serde_json::to_string)
+            .transpose()?;
+        Ok(event::Event::PlayerDeathEvent(event::PlayerDeathEvent {
+            player: resources.table.push(Arc::clone(self.player()))?,
+            death_message,
+            keep_inventory: self.keep_inventory,
+            drops: self
+                .drops
+                .iter()
+                .map(super::item::lower_item_stack)
+                .collect(),
+            dropped_experience: self.dropped_experience,
+        }))
+    }
+
+    fn raise(&mut self, returned: event::Event) {
+        let event::Event::PlayerDeathEvent(returned) = returned else {
+            return;
+        };
+        self.death_message = returned.death_message.map(|message| {
+            serde_json::from_str(&message).unwrap_or_else(|error| {
+                tracing::warn!(%error, "invalid death message returned by plugin; using plain text");
+                TextComponent::plain(message)
+            })
+        });
+        self.keep_inventory = returned.keep_inventory;
+        let mut original_drops = std::mem::take(&mut self.drops).into_iter();
+        self.drops = returned
+            .drops
+            .into_iter()
+            .map(|item| {
+                let mut stack = original_drops
+                    .next()
+                    .unwrap_or_else(steel_core::inventory::prelude::ItemStack::empty);
+                super::item::raise_item_stack(&mut stack, item);
+                stack
+            })
+            .collect();
+        self.dropped_experience = returned.dropped_experience;
+    }
+}
+
+impl WasmEvent for PlayerRespawnEvent {
+    fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
+        let pos = self.respawn_data.pos();
+        Ok(event::Event::PlayerRespawnEvent(
+            event::PlayerRespawnEvent {
+                player: resources.table.push(Arc::clone(self.player()))?,
+                world_key: self.world().key.to_string(),
+                dimension: self.respawn_data.dimension().to_string(),
+                pos: super::block::lower_block_pos(pos),
+                yaw: self.respawn_data.yaw,
+                pitch: self.respawn_data.pitch,
+                forced: self.forced(),
+            },
+        ))
+    }
+
+    fn raise(&mut self, returned: event::Event) {
+        let event::Event::PlayerRespawnEvent(returned) = returned else {
+            return;
+        };
+        let dimension = match Identifier::from_str(&returned.dimension) {
+            Ok(dimension) => dimension,
+            Err(error) => {
+                tracing::warn!(dimension = %returned.dimension, %error, "plugin returned an invalid respawn dimension");
+                self.respawn_data.dimension().clone()
+            }
+        };
+        self.respawn_data = RespawnData::of(
+            dimension,
+            BlockPos::new(returned.pos.x, returned.pos.y, returned.pos.z),
+            returned.yaw,
+            returned.pitch,
+        );
+    }
+}
+
+impl WasmEvent for PlayerGamemodeChangeEvent {
+    fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
+        Ok(event::Event::PlayerGamemodeChangeEvent(
+            event::PlayerGamemodeChangeEvent {
+                player: resources.table.push(Arc::clone(self.player()))?,
+                current: lower_game_mode(self.from()),
+                to: lower_game_mode(self.to),
+                cancelled: self.cancelled,
+            },
+        ))
+    }
+
+    fn raise(&mut self, returned: event::Event) {
+        let event::Event::PlayerGamemodeChangeEvent(returned) = returned else {
+            return;
+        };
+        self.to = raise_game_mode(returned.to);
+        self.cancelled = returned.cancelled;
+    }
+}
+
+impl WasmEvent for PlayerJoinEvent {
+    fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
+        Ok(event::Event::PlayerJoinEvent(event::PlayerJoinEvent {
+            player: resources.table.push(Arc::clone(self.player()))?,
+            disconnect: None,
+        }))
+    }
+
+    fn raise(&mut self, returned: event::Event) {
+        let event::Event::PlayerJoinEvent(event) = returned else {
+            return;
+        };
+        if let Some(reason) = event.disconnect {
+            self.disconnect = Some(TextComponent::plain(reason));
+        }
+    }
+}
+
+impl WasmEvent for PlayerLeaveEvent {
+    fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
+        Ok(event::Event::PlayerLeaveEvent(event::PlayerLeaveEvent {
+            player: resources.table.push(Arc::clone(self.player()))?,
+        }))
+    }
+
+    fn raise(&mut self, _returned: event::Event) {}
+}

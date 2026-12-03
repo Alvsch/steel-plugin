@@ -38,8 +38,8 @@ steel-plugin-sdk = { path = "steel-plugin-sdk" }
 steel-plugin-macros = { path = "steel-plugin-macros" }
 steel-plugin-core = { path = "steel-plugin-core" }
 
-steel-core = { git = "https://github.com/Alvsch/SteelMC", rev = "28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a" }
-steel-utils = { git = "https://github.com/Alvsch/SteelMC", rev = "28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a" }
+steel-core = { git = "https://github.com/Alvsch/SteelMC", rev = "c1be91edcc9b6a37d160798dee4e06838d596d0e" }
+steel-utils = { git = "https://github.com/Alvsch/SteelMC", rev = "c1be91edcc9b6a37d160798dee4e06838d596d0e" }
 text_components = {
     git = "https://github.com/Steel-Foundation/TextComponents.git",
     rev = "04d60d0d9c65ab1cb05154105e184d5904e8990b",

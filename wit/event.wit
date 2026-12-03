@@ -2,20 +2,259 @@ package host:plugin-sdk@0.3.0;
 
 interface event {
     use player.{player};
+    use data.{uuid};
+
+    record vector3 {
+        x: f64,
+        y: f64,
+        z: f64,
+    }
+
+    record rotation {
+        yaw: f32,
+        pitch: f32,
+    }
+
+    record block-pos {
+        x: s32,
+        y: s32,
+        z: s32,
+    }
+
+    record item-stack {
+        item: string,
+        count: s32,
+    }
+
+    enum interaction-hand {
+        main-hand,
+        off-hand,
+    }
+
+    enum direction {
+        down,
+        up,
+        north,
+        south,
+        west,
+        east,
+    }
+
+    enum game-mode {
+        survival,
+        creative,
+        adventure,
+        spectator,
+    }
+
+    enum mouse-button {
+        left,
+        right,
+    }
+
+    enum fill-direction {
+        forward,
+        backward,
+    }
+
+    enum drag-kind {
+        left,
+        right,
+        clone,
+    }
+
+    record click-pickup {
+        slot: u32,
+        button: mouse-button,
+    }
+
+    record click-swap {
+        slot: u32,
+        target: swap-target,
+    }
+
+    record click-throw {
+        slot: u32,
+        whole-stack: bool,
+    }
+
+    record click-pickup-all {
+        slot: u32,
+        direction: fill-direction,
+    }
+
+    variant swap-target {
+        hotbar(u8),
+        offhand,
+    }
+
+    variant quick-craft {
+        start(drag-kind),
+        add-slot(u32),
+        end,
+    }
+
+    variant click {
+        pickup(click-pickup),
+        drop-carried(mouse-button),
+        quick-move(u32),
+        swap(click-swap),
+        clone-slot(u32),
+        throw(click-throw),
+        pickup-all(click-pickup-all),
+        quick-craft(quick-craft),
+    }
+
+    record block-hit-result {
+        location: vector3,
+        direction: direction,
+        block-pos: block-pos,
+        miss: bool,
+        inside: bool,
+        world-border-hit: bool,
+    }
 
     record player-join-event {
-        player: own<player>,
+        player: player,
         disconnect: option<string>,
     }
 
     record player-leave-event {
-        player: own<player>,
+        player: player,
+    }
+
+    record player-chat-event {
+        player: player,
+        message: string,
+        cancelled: bool,
+    }
+
+    record player-move-event {
+        player: player,
+        start: vector3,
+        to: vector3,
+        start-rotation: rotation,
+        to-rotation: rotation,
+        cancelled: bool,
+    }
+
+    record player-teleport-event {
+        player: player,
+        start: vector3,
+        to: vector3,
+        start-rotation: rotation,
+        to-rotation: rotation,
+        cancelled: bool,
+    }
+
+    record player-interact-event {
+        player: player,
+        hand: interaction-hand,
+        item: item-stack,
+        block-hit: option<block-hit-result>,
+        cancelled: bool,
+    }
+
+    record player-interact-entity-event {
+        player: player,
+        entity: uuid,
+        hand: interaction-hand,
+        item: item-stack,
+        cancelled: bool,
+    }
+
+    record player-death-event {
+        player: player,
+        death-message: option<string>,
+        keep-inventory: bool,
+        drops: list<item-stack>,
+        dropped-experience: s32,
+    }
+
+    record player-respawn-event {
+        player: player,
+        world-key: string,
+        dimension: string,
+        pos: block-pos,
+        yaw: f32,
+        pitch: f32,
+        forced: bool,
+    }
+
+    record player-gamemode-change-event {
+        player: player,
+        current: game-mode,
+        to: game-mode,
+        cancelled: bool,
+    }
+
+    record block-break-event {
+        player: player,
+        pos: block-pos,
+        state: u16,
+        drop-items: bool,
+        cancelled: bool,
+    }
+
+    record block-place-event {
+        player: player,
+        pos: block-pos,
+        state: u16,
+        against: block-pos,
+        item: item-stack,
+        cancelled: bool,
+    }
+
+    record inventory-click-event {
+        player: player,
+        container-id: u8,
+        click: click,
+        cancelled: bool,
+    }
+
+    record inventory-open-event {
+        player: player,
+        container-id: u8,
+        cancelled: bool,
+    }
+
+    record inventory-close-event {
+        player: player,
+        container-id: u8,
+    }
+
+    record item-drop-event {
+        player: player,
+        item: item-stack,
+        cancelled: bool,
+    }
+
+    record craft-item-event {
+        player: player,
+        recipe: string,
+        item: item-stack,
+        cancelled: bool,
     }
 
     variant event {
         ping,
         player-join-event(player-join-event),
         player-leave-event(player-leave-event),
+        player-chat-event(player-chat-event),
+        player-move-event(player-move-event),
+        player-teleport-event(player-teleport-event),
+        player-interact-event(player-interact-event),
+        player-interact-entity-event(player-interact-entity-event),
+        player-death-event(player-death-event),
+        player-respawn-event(player-respawn-event),
+        player-gamemode-change-event(player-gamemode-change-event),
+        block-break-event(block-break-event),
+        block-place-event(block-place-event),
+        inventory-click-event(inventory-click-event),
+        inventory-open-event(inventory-open-event),
+        inventory-close-event(inventory-close-event),
+        item-drop-event(item-drop-event),
+        craft-item-event(craft-item-event),
     }
 
     register-event: func(handler-id: u32, kind: u32, priority: s32);

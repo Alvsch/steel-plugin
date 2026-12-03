@@ -8,7 +8,15 @@
 
 pub mod event {
     //! Typed event payloads exposed to plugin event handlers.
-    pub use crate::sdk::event::{Event, PlayerJoinEvent, PlayerLeaveEvent};
+    pub use crate::sdk::event::{
+        BlockBreakEvent, BlockHitResult, BlockPlaceEvent, BlockPos, Click, ClickPickup,
+        ClickPickupAll, ClickSwap, ClickThrow, CraftItemEvent, Direction, DragKind, Event,
+        FillDirection, GameMode, InteractionHand, InventoryClickEvent, InventoryCloseEvent,
+        InventoryOpenEvent, ItemDropEvent, ItemStack, MouseButton, PlayerChatEvent,
+        PlayerDeathEvent, PlayerGamemodeChangeEvent, PlayerInteractEntityEvent,
+        PlayerInteractEvent, PlayerJoinEvent, PlayerLeaveEvent, PlayerMoveEvent,
+        PlayerRespawnEvent, PlayerTeleportEvent, QuickCraft, Rotation, SwapTarget, Uuid, Vector3,
+    };
 }
 mod logging;
 mod plugin;

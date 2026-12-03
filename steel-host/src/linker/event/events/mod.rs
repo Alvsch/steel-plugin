@@ -1,13 +1,21 @@
-use std::sync::Arc;
+mod block;
+mod inventory;
+mod item;
+mod player;
 
-use crate::{
-    linker::{event::WasmEvent, host::plugin_sdk::event},
-    plugin::PluginResources,
+use crate::linker::event::WasmEvent;
+
+use steel_core::plugin_api::event::{
+    block::{BlockBreakEvent, BlockPlaceEvent},
+    inventory::{InventoryClickEvent, InventoryCloseEvent, InventoryOpenEvent},
+    item::{CraftItemEvent, ItemDropEvent},
+    player::{
+        PlayerChatEvent, PlayerDeathEvent, PlayerGamemodeChangeEvent, PlayerInteractEntityEvent,
+        PlayerInteractEvent, PlayerJoinEvent, PlayerLeaveEvent, PlayerMoveEvent,
+        PlayerRespawnEvent, PlayerTeleportEvent,
+    },
 };
-
-use steel_core::plugin_api::event::player::{PlayerJoinEvent, PlayerLeaveEvent};
 use steel_plugin_core::EventKind;
-use text_components::TextComponent;
 
 macro_rules! wasm_events {
     ($($kind:path => $ty:ty),* $(,)?) => {
@@ -27,32 +35,19 @@ macro_rules! wasm_events {
 wasm_events! {
     EventKind::PlayerJoin => PlayerJoinEvent,
     EventKind::PlayerLeave => PlayerLeaveEvent,
-}
-
-impl WasmEvent for PlayerJoinEvent {
-    fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
-        Ok(event::Event::PlayerJoinEvent(event::PlayerJoinEvent {
-            player: resources.table.push(Arc::clone(&self.player))?,
-            disconnect: None,
-        }))
-    }
-
-    fn raise(&mut self, returned: event::Event) {
-        let event::Event::PlayerJoinEvent(event) = returned else {
-            return;
-        };
-        if let Some(reason) = event.disconnect {
-            self.disconnect = Some(TextComponent::plain(reason));
-        }
-    }
-}
-
-impl WasmEvent for PlayerLeaveEvent {
-    fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
-        Ok(event::Event::PlayerLeaveEvent(event::PlayerLeaveEvent {
-            player: resources.table.push(Arc::clone(&self.player))?,
-        }))
-    }
-
-    fn raise(&mut self, _returned: event::Event) {}
+    EventKind::PlayerChat => PlayerChatEvent,
+    EventKind::PlayerMove => PlayerMoveEvent,
+    EventKind::PlayerTeleport => PlayerTeleportEvent,
+    EventKind::PlayerInteract => PlayerInteractEvent,
+    EventKind::PlayerInteractEntity => PlayerInteractEntityEvent,
+    EventKind::PlayerDeath => PlayerDeathEvent,
+    EventKind::PlayerRespawn => PlayerRespawnEvent,
+    EventKind::PlayerGamemodeChange => PlayerGamemodeChangeEvent,
+    EventKind::BlockBreak => BlockBreakEvent,
+    EventKind::BlockPlace => BlockPlaceEvent,
+    EventKind::InventoryClick => InventoryClickEvent,
+    EventKind::InventoryOpen => InventoryOpenEvent,
+    EventKind::InventoryClose => InventoryCloseEvent,
+    EventKind::ItemDrop => ItemDropEvent,
+    EventKind::CraftItem => CraftItemEvent,
 }

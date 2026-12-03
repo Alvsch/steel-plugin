@@ -2265,9 +2265,9 @@ dependencies = [
 
 [[package]]
 name = "rustls"
-version = "0.23.47"
+version = "0.23.48"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ac0e747c10d93d873fd4c50b26ef47ad92d1bfb48f6922003bb514070f6e88c"
+checksum = "86c8de8f13bac4bb046743409c751e2343621c0293a805c143ede57c5c95c3f8"
 dependencies = [
  "aws-lc-rs",
  "once_cell",
@@ -2661,7 +2661,7 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 [[package]]
 name = "steel-core"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/Alvsch/SteelMC?rev=28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a#28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a"
+source = "git+https://github.com/Alvsch/SteelMC?rev=c1be91edcc9b6a37d160798dee4e06838d596d0e#c1be91edcc9b6a37d160798dee4e06838d596d0e"
 dependencies = [
  "arc-swap",
  "base64 0.23.1",
@@ -2714,7 +2714,7 @@ dependencies = [
 [[package]]
 name = "steel-crypto"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/Alvsch/SteelMC?rev=28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a#28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a"
+source = "git+https://github.com/Alvsch/SteelMC?rev=c1be91edcc9b6a37d160798dee4e06838d596d0e#c1be91edcc9b6a37d160798dee4e06838d596d0e"
 dependencies = [
  "log",
  "rand 0.10.4",
@@ -2749,7 +2749,7 @@ dependencies = [
 [[package]]
 name = "steel-macros"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/Alvsch/SteelMC?rev=28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a#28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a"
+source = "git+https://github.com/Alvsch/SteelMC?rev=c1be91edcc9b6a37d160798dee4e06838d596d0e#c1be91edcc9b6a37d160798dee4e06838d596d0e"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2759,7 +2759,7 @@ dependencies = [
 [[package]]
 name = "steel-math"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/Alvsch/SteelMC?rev=28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a#28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a"
+source = "git+https://github.com/Alvsch/SteelMC?rev=c1be91edcc9b6a37d160798dee4e06838d596d0e#c1be91edcc9b6a37d160798dee4e06838d596d0e"
 dependencies = [
  "glam",
 ]
@@ -2802,7 +2802,7 @@ dependencies = [
 [[package]]
 name = "steel-protocol"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/Alvsch/SteelMC?rev=28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a#28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a"
+source = "git+https://github.com/Alvsch/SteelMC?rev=c1be91edcc9b6a37d160798dee4e06838d596d0e#c1be91edcc9b6a37d160798dee4e06838d596d0e"
 dependencies = [
  "aes",
  "cfb8",
@@ -2827,7 +2827,7 @@ dependencies = [
 [[package]]
 name = "steel-registry"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/Alvsch/SteelMC?rev=28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a#28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a"
+source = "git+https://github.com/Alvsch/SteelMC?rev=c1be91edcc9b6a37d160798dee4e06838d596d0e#c1be91edcc9b6a37d160798dee4e06838d596d0e"
 dependencies = [
  "arc-swap",
  "bitflags",
@@ -2853,7 +2853,7 @@ dependencies = [
 [[package]]
 name = "steel-utils"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/Alvsch/SteelMC?rev=28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a#28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a"
+source = "git+https://github.com/Alvsch/SteelMC?rev=c1be91edcc9b6a37d160798dee4e06838d596d0e#c1be91edcc9b6a37d160798dee4e06838d596d0e"
 dependencies = [
  "bitflags",
  "chrono",
@@ -2889,7 +2889,7 @@ dependencies = [
 [[package]]
 name = "steel-worldgen"
 version = "0.17.1+mc26.3"
-source = "git+https://github.com/Alvsch/SteelMC?rev=28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a#28b719ef76c8ddc8732f02ed6acb43f0a7b8e52a"
+source = "git+https://github.com/Alvsch/SteelMC?rev=c1be91edcc9b6a37d160798dee4e06838d596d0e#c1be91edcc9b6a37d160798dee4e06838d596d0e"
 dependencies = [
  "glam",
  "proc-macro2",
