@@ -1,4 +1,5 @@
 use std::str::FromStr;
+use std::sync::Arc;
 use steel_core::entity::{Entity, LivingEntity};
 use steel_registry::sound_event::SoundEventHolder;
 use steel_utils::{Identifier, types::GameType};
@@ -11,21 +12,33 @@ use crate::linker::{
 };
 use crate::plugin::PluginState;
 
+fn upgrade_player(
+    state: &PluginState,
+    res: &Resource<player::Player>,
+) -> wasmtime::Result<Arc<steel_core::player::Player>> {
+    state
+        .resources
+        .table
+        .get(res)?
+        .upgrade()
+        .ok_or_else(|| wasmtime::Error::msg("player is no longer available"))
+}
+
 impl player::Host for PluginState {}
 
 impl player::HostPlayer for PluginState {
     fn uuid(&mut self, res: Resource<player::Player>) -> wasmtime::Result<wit_data::Uuid> {
-        let player = self.resources.table.get(&res)?;
+        let player = upgrade_player(self, &res)?;
         Ok(data::lower_uuid(player.gameprofile.id()))
     }
 
     fn name(&mut self, res: Resource<player::Player>) -> wasmtime::Result<String> {
-        let player = self.resources.table.get(&res)?;
+        let player = upgrade_player(self, &res)?;
         Ok(player.gameprofile.name().to_owned())
     }
 
     fn location(&mut self, res: Resource<player::Player>) -> wasmtime::Result<wit_data::Location> {
-        let player = self.resources.table.get(&res)?;
+        let player = upgrade_player(self, &res)?;
 
         let world = player.get_world();
         let position = player.position();
@@ -43,7 +56,7 @@ impl player::HostPlayer for PluginState {
     }
 
     fn gamemode(&mut self, res: Resource<player::Player>) -> wasmtime::Result<wit_data::GameMode> {
-        let player = self.resources.table.get(&res)?;
+        let player = upgrade_player(self, &res)?;
         Ok(lower_game_mode(player.game_mode()))
     }
 
@@ -52,19 +65,19 @@ impl player::HostPlayer for PluginState {
         res: Resource<player::Player>,
         mode: wit_data::GameMode,
     ) -> wasmtime::Result<()> {
-        let player = self.resources.table.get(&res)?;
+        let player = upgrade_player(self, &res)?;
         let mode = raise_game_mode(mode);
         player.set_game_mode(mode);
         Ok(())
     }
 
     fn health(&mut self, res: Resource<player::Player>) -> wasmtime::Result<f32> {
-        let player = self.resources.table.get(&res)?;
+        let player = upgrade_player(self, &res)?;
         Ok(player.get_health())
     }
 
     fn set_health(&mut self, res: Resource<player::Player>, value: f32) -> wasmtime::Result<()> {
-        let player = self.resources.table.get(&res)?;
+        let player = upgrade_player(self, &res)?;
         if !value.is_finite() {
             return Err(wasmtime::Error::msg("health must be finite"));
         }
@@ -73,7 +86,7 @@ impl player::HostPlayer for PluginState {
     }
 
     fn food_level(&mut self, res: Resource<player::Player>) -> wasmtime::Result<u8> {
-        let player = self.resources.table.get(&res)?;
+        let player = upgrade_player(self, &res)?;
         let food_level = player.food_data.lock().food_level;
         let food_level = u8::try_from(food_level)
             .map_err(|_| wasmtime::Error::msg("player food level is outside the WIT u8 range"))?;
@@ -81,7 +94,7 @@ impl player::HostPlayer for PluginState {
     }
 
     fn set_food_level(&mut self, res: Resource<player::Player>, value: u8) -> wasmtime::Result<()> {
-        let player = self.resources.table.get(&res)?;
+        let player = upgrade_player(self, &res)?;
 
         let mut food = player.food_data.lock();
         food.food_level = i32::from(value.min(20));
@@ -94,7 +107,7 @@ impl player::HostPlayer for PluginState {
         res: Resource<player::Player>,
         to: wit_data::Location,
     ) -> wasmtime::Result<()> {
-        let player = self.resources.table.get(&res)?;
+        let player = upgrade_player(self, &res)?;
 
         let world = player.get_world();
         if to.world_key != world.key.to_string()
@@ -121,7 +134,7 @@ impl player::HostPlayer for PluginState {
         res: Resource<player::Player>,
         text: Resource<text_component::TextComponent>,
     ) -> wasmtime::Result<()> {
-        let player = self.resources.table.get(&res)?;
+        let player = upgrade_player(self, &res)?;
         let text = self.resources.table.get(&text)?;
         player.send_message(text);
         Ok(())
@@ -132,7 +145,7 @@ impl player::HostPlayer for PluginState {
         res: Resource<player::Player>,
         reason: Resource<text_component::TextComponent>,
     ) -> wasmtime::Result<()> {
-        let player = self.resources.table.get(&res)?;
+        let player = upgrade_player(self, &res)?;
         let reason = self.resources.table.get(&reason)?.clone();
         player.disconnect(reason);
         Ok(())
@@ -145,7 +158,7 @@ impl player::HostPlayer for PluginState {
         volume: f32,
         pitch: f32,
     ) -> wasmtime::Result<()> {
-        let player = self.resources.table.get(&res)?;
+        let player = upgrade_player(self, &res)?;
         if !volume.is_finite() || volume < 0.0 || !pitch.is_finite() || pitch < 0.0 {
             return Err(wasmtime::Error::msg(
                 "sound volume and pitch must be finite and non-negative",
@@ -166,7 +179,7 @@ impl player::HostPlayer for PluginState {
             volume,
             pitch,
             0.0,
-            std::slice::from_ref(player),
+            std::slice::from_ref(&player),
         );
         Ok(())
     }

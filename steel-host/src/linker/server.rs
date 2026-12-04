@@ -20,6 +20,18 @@ use crate::{
 
 pub static SERVER: OnceLock<Weak<steel_core::server::Server>> = OnceLock::new();
 
+fn upgrade_server(
+    state: &PluginState,
+    res: &Resource<ServerRep>,
+) -> wasmtime::Result<Arc<steel_core::server::Server>> {
+    state
+        .resources
+        .table
+        .get(res)?
+        .upgrade()
+        .ok_or_else(|| wasmtime::Error::msg("server is no longer available"))
+}
+
 impl server::Host for PluginState {
     fn version(&mut self) -> wasmtime::Result<VersionInfo> {
         Ok(VersionInfo {
@@ -38,32 +50,35 @@ impl server::Host for PluginState {
             .context("no server set")?
             .upgrade()
             .context("server dropped")?;
-        self.resources.table.push(server).map_err(Into::into)
+        self.resources
+            .table
+            .push(Arc::downgrade(&server))
+            .map_err(Into::into)
     }
 }
 
 impl HostServer for PluginState {
     fn motd(&mut self, this: Resource<ServerRep>) -> wasmtime::Result<String> {
-        let server = self.resources.table.get(&this)?;
+        let server = upgrade_server(self, &this)?;
         Ok(server.config.motd.clone())
     }
 
     fn max_players(&mut self, this: Resource<ServerRep>) -> wasmtime::Result<u32> {
-        let server = self.resources.table.get(&this)?;
+        let server = upgrade_server(self, &this)?;
         Ok(server.config.max_players)
     }
 
     fn player_count(&mut self, this: Resource<ServerRep>) -> wasmtime::Result<u32> {
-        let server = self.resources.table.get(&this)?;
+        let server = upgrade_server(self, &this)?;
         Ok(server.player_count() as u32)
     }
 
     fn players(&mut self, this: Resource<ServerRep>) -> wasmtime::Result<Vec<Resource<PlayerRep>>> {
-        let server = self.resources.table.get(&this)?;
+        let server = upgrade_server(self, &this)?;
         let players = server.get_players();
         let mut mapped_players = Vec::with_capacity(players.len());
         for player in players {
-            mapped_players.push(self.resources.table.push(player)?);
+            mapped_players.push(self.resources.table.push(Arc::downgrade(&player))?);
         }
         Ok(mapped_players)
     }
@@ -74,16 +89,13 @@ impl HostServer for PluginState {
         uuid: Uuid,
     ) -> wasmtime::Result<Option<Resource<PlayerRep>>> {
         let uuid = data::raise_uuid(uuid);
-        let player = self
-            .resources
-            .table
-            .get(&this)?
+        let player = upgrade_server(self, &this)?
             .get_players()
             .into_iter()
             .find(|player| player.gameprofile.id() == uuid);
 
         Ok(player
-            .map(|player| self.resources.table.push(player))
+            .map(|player| self.resources.table.push(Arc::downgrade(&player)))
             .transpose()?)
     }
 
@@ -92,26 +104,27 @@ impl HostServer for PluginState {
         this: Resource<ServerRep>,
         name: String,
     ) -> wasmtime::Result<Option<Resource<PlayerRep>>> {
-        let server = self.resources.table.get(&this)?;
+        let server = upgrade_server(self, &this)?;
         match server
             .get_players()
             .into_iter()
             .find(|player| player.gameprofile.name() == name)
         {
             Some(player) => {
-                let player = self.resources.table.push(player)?;
+                let player = self.resources.table.push(Arc::downgrade(&player))?;
                 Ok(Some(player))
             }
             None => Ok(None),
         }
     }
 
-    fn worlds(
-        &mut self,
-        this: Resource<ServerRep>,
-    ) -> wasmtime::Result<Vec<Resource<WorldRep>>> {
-        let server = self.resources.table.get(&this)?;
-        let worlds = server.worlds.values().map(Arc::downgrade).collect::<Vec<_>>();
+    fn worlds(&mut self, this: Resource<ServerRep>) -> wasmtime::Result<Vec<Resource<WorldRep>>> {
+        let server = upgrade_server(self, &this)?;
+        let worlds = server
+            .worlds
+            .values()
+            .map(Arc::downgrade)
+            .collect::<Vec<_>>();
         let mut mapped_worlds = Vec::with_capacity(worlds.len());
         for world in worlds {
             mapped_worlds.push(self.resources.table.push(world)?);
@@ -127,10 +140,7 @@ impl HostServer for PluginState {
         let Ok(key) = Identifier::from_str(&key) else {
             return Ok(None);
         };
-        let world = self
-            .resources
-            .table
-            .get(&this)?
+        let world = upgrade_server(self, &this)?
             .worlds
             .get(&key)
             .map(Arc::downgrade);
@@ -141,12 +151,12 @@ impl HostServer for PluginState {
     }
 
     fn tick_count(&mut self, this: Resource<ServerRep>) -> wasmtime::Result<u64> {
-        let server = self.resources.table.get(&this)?;
+        let server = upgrade_server(self, &this)?;
         Ok(server.current_tick())
     }
 
     fn mspt(&mut self, this: Resource<ServerRep>) -> wasmtime::Result<f32> {
-        let server = self.resources.table.get(&this)?;
+        let server = upgrade_server(self, &this)?;
         Ok(server.tick_rate_manager.read().get_average_mspt())
     }
 
@@ -155,7 +165,7 @@ impl HostServer for PluginState {
         this: Resource<ServerRep>,
         message: Resource<TextComponent>,
     ) -> wasmtime::Result<()> {
-        let server = self.resources.table.get(&this)?;
+        let server = upgrade_server(self, &this)?;
         let message = self.resources.table.get(&message)?;
         server.broadcast_system_chat(message, None);
         Ok(())

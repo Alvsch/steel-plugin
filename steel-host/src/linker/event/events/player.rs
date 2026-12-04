@@ -73,7 +73,7 @@ const fn lower_direction(direction: Direction) -> event::Direction {
 impl WasmEvent for PlayerChatEvent {
     fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
         Ok(event::Event::PlayerChatEvent(event::PlayerChatEvent {
-            player: resources.table.push(Arc::clone(self.player()))?,
+            player: resources.table.push(Arc::downgrade(self.player()))?,
             message: self.message.clone(),
             cancelled: self.cancelled,
         }))
@@ -91,7 +91,7 @@ impl WasmEvent for PlayerChatEvent {
 impl WasmEvent for PlayerMoveEvent {
     fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
         Ok(event::Event::PlayerMoveEvent(event::PlayerMoveEvent {
-            player: resources.table.push(Arc::clone(self.player()))?,
+            player: resources.table.push(Arc::downgrade(self.player()))?,
             start: {
                 let from = self.from();
                 lower_position(from.x, from.y, from.z)
@@ -119,7 +119,7 @@ impl WasmEvent for PlayerTeleportEvent {
     fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
         Ok(event::Event::PlayerTeleportEvent(
             event::PlayerTeleportEvent {
-                player: resources.table.push(Arc::clone(self.player()))?,
+                player: resources.table.push(Arc::downgrade(self.player()))?,
                 start: {
                     let from = self.from();
                     lower_position(from.x, from.y, from.z)
@@ -157,7 +157,7 @@ impl WasmEvent for PlayerInteractEvent {
 
         Ok(event::Event::PlayerInteractEvent(
             event::PlayerInteractEvent {
-                player: resources.table.push(Arc::clone(self.player()))?,
+                player: resources.table.push(Arc::downgrade(self.player()))?,
                 hand: lower_hand(self.hand()),
                 item: super::item::lower_item_stack(&self.item),
                 block_hit,
@@ -180,7 +180,7 @@ impl WasmEvent for PlayerInteractEntityEvent {
         let uuid = self.entity.uuid().as_u128();
         Ok(event::Event::PlayerInteractEntityEvent(
             event::PlayerInteractEntityEvent {
-                player: resources.table.push(Arc::clone(self.player()))?,
+                player: resources.table.push(Arc::downgrade(self.player()))?,
                 entity: event::Uuid {
                     hi: (uuid >> 64) as u64,
                     lo: uuid as u64,
@@ -209,7 +209,7 @@ impl WasmEvent for PlayerDeathEvent {
             .map(serde_json::to_string)
             .transpose()?;
         Ok(event::Event::PlayerDeathEvent(event::PlayerDeathEvent {
-            player: resources.table.push(Arc::clone(self.player()))?,
+            player: resources.table.push(Arc::downgrade(self.player()))?,
             death_message,
             keep_inventory: self.keep_inventory,
             drops: self
@@ -253,7 +253,7 @@ impl WasmEvent for PlayerRespawnEvent {
         let pos = self.respawn_data.pos();
         Ok(event::Event::PlayerRespawnEvent(
             event::PlayerRespawnEvent {
-                player: resources.table.push(Arc::clone(self.player()))?,
+                player: resources.table.push(Arc::downgrade(self.player()))?,
                 world_key: self.world().key.to_string(),
                 dimension: self.respawn_data.dimension().to_string(),
                 pos: super::block::lower_block_pos(pos),
@@ -288,7 +288,7 @@ impl WasmEvent for PlayerGamemodeChangeEvent {
     fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
         Ok(event::Event::PlayerGamemodeChangeEvent(
             event::PlayerGamemodeChangeEvent {
-                player: resources.table.push(Arc::clone(self.player()))?,
+                player: resources.table.push(Arc::downgrade(self.player()))?,
                 current: lower_game_mode(self.from()),
                 to: lower_game_mode(self.to),
                 cancelled: self.cancelled,
@@ -308,7 +308,7 @@ impl WasmEvent for PlayerGamemodeChangeEvent {
 impl WasmEvent for PlayerJoinEvent {
     fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
         Ok(event::Event::PlayerJoinEvent(event::PlayerJoinEvent {
-            player: resources.table.push(Arc::clone(self.player()))?,
+            player: resources.table.push(Arc::downgrade(self.player()))?,
             disconnect: None,
         }))
     }
@@ -326,7 +326,7 @@ impl WasmEvent for PlayerJoinEvent {
 impl WasmEvent for PlayerLeaveEvent {
     fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
         Ok(event::Event::PlayerLeaveEvent(event::PlayerLeaveEvent {
-            player: resources.table.push(Arc::clone(self.player()))?,
+            player: resources.table.push(Arc::downgrade(self.player()))?,
         }))
     }
 

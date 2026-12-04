@@ -22,7 +22,7 @@ pub(super) const fn lower_block_pos(pos: BlockPos) -> event::BlockPos {
 impl WasmEvent for BlockBreakEvent {
     fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
         Ok(event::Event::BlockBreakEvent(event::BlockBreakEvent {
-            player: resources.table.push(Arc::clone(self.player()))?,
+            player: resources.table.push(Arc::downgrade(self.player()))?,
             pos: lower_block_pos(self.pos()),
             state: self.state().0,
             drop_items: self.drop_items,
@@ -42,7 +42,7 @@ impl WasmEvent for BlockBreakEvent {
 impl WasmEvent for BlockPlaceEvent {
     fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
         Ok(event::Event::BlockPlaceEvent(event::BlockPlaceEvent {
-            player: resources.table.push(Arc::clone(self.player()))?,
+            player: resources.table.push(Arc::downgrade(self.player()))?,
             pos: lower_block_pos(self.pos()),
             state: self.state().0,
             against: lower_block_pos(self.against()),

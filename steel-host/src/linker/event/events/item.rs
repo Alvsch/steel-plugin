@@ -1,4 +1,4 @@
-use std::str::FromStr;
+use std::{str::FromStr, sync::Arc};
 
 use steel_core::{
     inventory::prelude::ItemStack,
@@ -39,7 +39,7 @@ pub(super) fn raise_item_stack(stack: &mut ItemStack, returned: event::ItemStack
 impl WasmEvent for ItemDropEvent {
     fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
         Ok(event::Event::ItemDropEvent(event::ItemDropEvent {
-            player: resources.table.push(std::sync::Arc::clone(self.player()))?,
+            player: resources.table.push(Arc::downgrade(self.player()))?,
             item: lower_item_stack(&self.item),
             cancelled: self.cancelled,
         }))
@@ -57,7 +57,7 @@ impl WasmEvent for ItemDropEvent {
 impl WasmEvent for CraftItemEvent {
     fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
         Ok(event::Event::CraftItemEvent(event::CraftItemEvent {
-            player: resources.table.push(std::sync::Arc::clone(self.player()))?,
+            player: resources.table.push(Arc::downgrade(self.player()))?,
             recipe: self.recipe().to_string(),
             item: lower_item_stack(&self.item),
             cancelled: self.cancelled,

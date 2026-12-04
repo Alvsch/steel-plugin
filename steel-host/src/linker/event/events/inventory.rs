@@ -140,7 +140,7 @@ impl WasmEvent for InventoryClickEvent {
     fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
         Ok(event::Event::InventoryClickEvent(
             event::InventoryClickEvent {
-                player: resources.table.push(Arc::clone(self.player()))?,
+                player: resources.table.push(Arc::downgrade(self.player()))?,
                 container_id: self.container_id(),
                 click: lower_click(self.click),
                 cancelled: self.cancelled,
@@ -161,7 +161,7 @@ impl WasmEvent for InventoryOpenEvent {
     fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
         Ok(event::Event::InventoryOpenEvent(
             event::InventoryOpenEvent {
-                player: resources.table.push(Arc::clone(self.player()))?,
+                player: resources.table.push(Arc::downgrade(self.player()))?,
                 container_id: self.container_id(),
                 cancelled: self.cancelled,
             },
@@ -180,7 +180,7 @@ impl WasmEvent for InventoryCloseEvent {
     fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
         Ok(event::Event::InventoryCloseEvent(
             event::InventoryCloseEvent {
-                player: resources.table.push(Arc::clone(self.player()))?,
+                player: resources.table.push(Arc::downgrade(self.player()))?,
                 container_id: self.container_id(),
             },
         ))

@@ -12,8 +12,8 @@ use crate::{linker::host::plugin_sdk, plugin::PluginState};
 
 pub type HostLinker = Linker<PluginState>;
 
-pub type PlayerRep = std::sync::Arc<steel_core::player::Player>;
-pub type ServerRep = std::sync::Arc<steel_core::server::Server>;
+pub type PlayerRep = std::sync::Weak<steel_core::player::Player>;
+pub type ServerRep = std::sync::Weak<steel_core::server::Server>;
 pub type WorldRep = std::sync::Weak<steel_core::world::World>;
 
 wasmtime::component::bindgen!({
