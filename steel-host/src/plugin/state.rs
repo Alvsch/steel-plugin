@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use steel_plugin_core::PluginMeta;
 use wasmtime_wasi::{WasiCtx, WasiCtxView, WasiView};
@@ -17,13 +17,13 @@ pub enum PluginStatus {
 pub(crate) struct PluginState {
     pub(crate) wasi: WasiCtx,
     pub(crate) resources: PluginResources,
-    pub(crate) host: Arc<HostState>,
+    pub(crate) host: Weak<HostState>,
     pub(crate) meta: PluginMeta,
     pub(crate) status: PluginStatus,
 }
 
 impl PluginState {
-    pub(crate) fn new(host: Arc<HostState>, wasi: WasiCtx, meta: PluginMeta) -> Self {
+    pub(crate) fn new(host: Weak<HostState>, wasi: WasiCtx, meta: PluginMeta) -> Self {
         Self {
             wasi,
             resources: PluginResources::new(),
@@ -38,6 +38,10 @@ impl PluginState {
             .depends
             .iter()
             .any(|dependency| dependency == plugin_name)
+    }
+
+    pub(crate) fn host_state(&self) -> Option<Arc<HostState>> {
+        self.host.upgrade()
     }
 }
 
@@ -65,7 +69,7 @@ mod tests {
     #[test]
     fn rpc_access_requires_a_direct_dependency() {
         let state = PluginState::new(
-            Arc::new(HostState::new()),
+            Arc::downgrade(&host),
             WasiCtxBuilder::new().build(),
             PluginMeta {
                 api_version: STEEL_API_VERSION.clone(),

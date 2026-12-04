@@ -20,7 +20,11 @@ pub(crate) trait WasmEvent: PluginEvent {
 
 impl event::Host for PluginState {
     fn register_event(&mut self, handler_id: u32, kind: u32, priority: i32) {
-        self.host.handler_registry.write().subscribe(
+        let Some(host) = self.host_state() else {
+            tracing::warn!(plugin = %self.meta.name, "plugin host was dropped before event registration");
+            return;
+        };
+        host.handler_registry.write().subscribe(
             EventKind::from_repr(kind).expect("should be valid"),
             self.meta.name.clone(),
             handler_id,

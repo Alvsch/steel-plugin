@@ -60,10 +60,12 @@ impl Plugin {
         let (host, name) = {
             let data = store.data_mut();
             data.status = PluginStatus::Disabled;
-            (data.host.clone(), data.meta.name.clone())
+            (data.host_state(), data.meta.name.clone())
         };
         drop(runtime);
-        host.unregister_plugin(&name);
+        if let Some(host) = host {
+            host.unregister_plugin(&name);
+        }
         Ok(())
     }
 }

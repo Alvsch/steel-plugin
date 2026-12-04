@@ -73,7 +73,7 @@ impl WasmHost {
         let wasi = self.engine.prepare_wasi(&discovered.meta.name)?;
         let mut store = wasmtime::Store::new(
             &self.engine.engine,
-            PluginState::new(self.state.clone(), wasi, discovered.meta),
+            PluginState::new(Arc::downgrade(&self.state), wasi, discovered.meta),
         );
         let bindings = PluginWorld::instantiate(&mut store, &plugin, &self.engine.linker)
             .map_err(PluginError::InvalidModule)?;

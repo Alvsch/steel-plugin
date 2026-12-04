@@ -62,7 +62,11 @@ impl rpc::Host for PluginState {
             return None;
         }
 
-        let plugin = self.host.resolve_plugin(&plugin_name)?;
+        let Some(host) = self.host_state() else {
+            tracing::warn!(caller = %self.meta.name, "plugin host was dropped before RPC resolution");
+            return None;
+        };
+        let plugin = host.resolve_plugin(&plugin_name)?;
         let method = self
             .resources
             .push_method(plugin.clone(), method_name)

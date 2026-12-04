@@ -41,7 +41,8 @@ impl server::Host for PluginState {
 
     fn get_server(&mut self) -> wasmtime::Result<Resource<ServerRep>> {
         let server = self
-            .host
+            .host_state()
+            .context("plugin host dropped")?
             .server()
             .context("no server set")?
             .upgrade()
