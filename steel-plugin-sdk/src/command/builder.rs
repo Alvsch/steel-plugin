@@ -2,11 +2,13 @@ use crate::sdk::command::{
     ArgumentDefinition, ArgumentKind, CommandDefinition, CommandNode, CommandNodeKind,
 };
 
+use super::set::CommandHandler;
+
 /// A nested command node that is flattened when its definition is built.
 pub struct CommandNodeBuilder {
     kind: CommandNodeKind,
     children: Vec<Self>,
-    handler_id: Option<u32>,
+    handler: Option<CommandHandler>,
 }
 
 impl CommandNodeBuilder {
@@ -16,7 +18,7 @@ impl CommandNodeBuilder {
         Self {
             kind: CommandNodeKind::Literal(name.into()),
             children: Vec::new(),
-            handler_id: None,
+            handler: None,
         }
     }
 
@@ -29,7 +31,7 @@ impl CommandNodeBuilder {
                 kind,
             }),
             children: Vec::new(),
-            handler_id: None,
+            handler: None,
         }
     }
 
@@ -40,15 +42,15 @@ impl CommandNodeBuilder {
         self
     }
 
-    /// Assigns the plugin handler ID invoked by this terminal node.
+    /// Associates the handler invoked by this terminal node.
     #[must_use]
-    pub const fn handler(mut self, handler_id: u32) -> Self {
-        self.handler_id = Some(handler_id);
+    pub fn handler(mut self, handler: CommandHandler) -> Self {
+        self.handler = Some(handler);
         self
     }
 }
 
-/// Builds a command definition from nested nodes and serializes them as WIT node indexes.
+/// Builds a command definition and its handler table from nested nodes.
 pub struct CommandDefinitionBuilder {
     id: String,
     aliases: Vec<String>,
@@ -82,33 +84,52 @@ impl CommandDefinitionBuilder {
         self
     }
 
-    /// Produces the flat command definition used by the WIT interface.
+    /// Produces a flat command definition and its handler table for a command set.
     ///
     /// Nodes are emitted in preorder, so the root is always index zero.
-    pub fn build(self) -> Result<CommandDefinition, CommandDefinitionBuildError> {
+    pub fn build(self) -> Result<RegisteredCommand, CommandDefinitionBuildError> {
         let mut nodes = Vec::new();
-        let root = flatten_node(self.root, &mut nodes)?;
-        Ok(CommandDefinition {
-            id: self.id,
-            aliases: self.aliases,
-            default_access: self.default_access,
-            nodes,
-            root,
+        let mut handlers = Vec::new();
+        let root = flatten_node(self.root, &mut nodes, &mut handlers)?;
+        Ok(RegisteredCommand {
+            definition: CommandDefinition {
+                id: self.id,
+                aliases: self.aliases,
+                default_access: self.default_access,
+                nodes,
+                root,
+            },
+            handlers,
         })
     }
+}
+
+/// A built command definition and its handler table.
+pub struct RegisteredCommand {
+    pub(crate) definition: CommandDefinition,
+    pub(crate) handlers: Vec<CommandHandler>,
 }
 
 fn flatten_node(
     node: CommandNodeBuilder,
     nodes: &mut Vec<CommandNode>,
+    handlers: &mut Vec<CommandHandler>,
 ) -> Result<u32, CommandDefinitionBuildError> {
     let node_index = u32::try_from(nodes.len()).map_err(|_| CommandDefinitionBuildError)?;
     let index = nodes.len();
     let CommandNodeBuilder {
         kind,
         children,
-        handler_id,
+        handler,
     } = node;
+    let handler_id = handler
+        .map(|handler| {
+            let handler_id =
+                u32::try_from(handlers.len()).map_err(|_| CommandDefinitionBuildError)?;
+            handlers.push(handler);
+            Ok(handler_id)
+        })
+        .transpose()?;
     nodes.push(CommandNode {
         kind,
         children: Vec::with_capacity(children.len()),
@@ -116,7 +137,7 @@ fn flatten_node(
     });
 
     for child in children {
-        let child_index = flatten_node(child, nodes)?;
+        let child_index = flatten_node(child, nodes, handlers)?;
         nodes[index].children.push(child_index);
     }
 
@@ -131,21 +152,33 @@ pub struct CommandDefinitionBuildError;
 #[cfg(test)]
 mod tests {
     use crate::command::{
-        ArgumentKind, CommandDefinitionBuilder, CommandNodeBuilder, CommandNodeKind,
+        ArgumentKind, CommandArgument, CommandDefinitionBuilder, CommandNodeBuilder,
+        CommandNodeKind, CommandSet,
     };
+
+    fn handler(arguments: Vec<CommandArgument>) -> Result<i32, String> {
+        if arguments.is_empty() {
+            Ok(1)
+        } else {
+            Err("unexpected arguments".to_owned())
+        }
+    }
 
     #[test]
     fn builder_flattens_nested_nodes_in_preorder() {
-        let definition = CommandDefinitionBuilder::new(
+        let command = CommandDefinitionBuilder::new(
             "example:greet",
             CommandNodeBuilder::literal("greet")
-                .then(CommandNodeBuilder::argument("name", ArgumentKind::Word).handler(4))
-                .then(CommandNodeBuilder::literal("all").handler(5)),
+                .then(CommandNodeBuilder::argument("name", ArgumentKind::Word).handler(handler))
+                .then(CommandNodeBuilder::literal("all").handler(handler)),
         )
         .alias("hello")
         .default_access()
         .build()
         .expect("small command tree should fit WIT indexes");
+        let command_set =
+            CommandSet::new([command]).expect("small command set should fit WIT indexes");
+        let definition = &command_set.definitions()[0];
 
         assert_eq!(definition.root, 0);
         assert_eq!(definition.nodes.len(), 3);
@@ -154,8 +187,8 @@ mod tests {
             &definition.nodes[0].kind,
             CommandNodeKind::Literal(name) if name == "greet"
         ));
-        assert_eq!(definition.nodes[1].handler_id, Some(4));
-        assert_eq!(definition.nodes[2].handler_id, Some(5));
+        assert_eq!(definition.nodes[1].handler_id, Some(0));
+        assert_eq!(definition.nodes[2].handler_id, Some(1));
         assert_eq!(definition.aliases, ["hello"]);
         assert!(definition.default_access);
     }

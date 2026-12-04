@@ -17,7 +17,7 @@ pub(crate) struct PluginExportInput {
     meta: Option<PluginMetaInput>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Default)]
 struct PluginMetaInput {
     depends: Vec<String>,
 }
@@ -98,7 +98,6 @@ pub(crate) fn expand(PluginExportInput { plugin, meta }: PluginExportInput) -> T
     let bytes = meta.serialize();
     let len = bytes.len();
     let export = sdk_export_path();
-
     quote! {
         const _: () = {
             #[unsafe(link_section = "steel-api::plugin::metadata")]
@@ -148,7 +147,9 @@ mod tests {
 
     #[test]
     fn rejects_unknown_key() {
-        let error = parse_str::<PluginMetaInput>("unknown: []").unwrap_err();
+        let error = parse_str::<PluginMetaInput>("unknown: []")
+            .err()
+            .expect("unknown metadata key should fail");
         assert!(
             error
                 .to_string()

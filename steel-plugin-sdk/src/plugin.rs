@@ -1,6 +1,7 @@
 use std::sync::OnceLock;
 
 use crate::{
+    command::CommandSet,
     event::Event,
     registration::{EventHandler, RpcMethod},
     sdk, warn, wit,
@@ -11,38 +12,32 @@ fn event_handlers() -> &'static [&'static EventHandler] {
     HANDLERS.get_or_init(|| inventory::iter::<EventHandler>().collect())
 }
 
-/// Lifecycle hooks implemented by a plugin type.
+/// Lifecycle hooks and command definitions implemented by a plugin type.
 pub trait Plugin {
-    #[must_use]
-    fn register_commands() -> Vec<sdk::command::CommandDefinition> {
-        Vec::new()
-    }
-
-    fn command_handler(
-        _handler_id: u32,
-        _arguments: Vec<sdk::command::CommandArgument>,
-    ) -> Result<i32, String> {
-        Err("plugin does not implement command handlers".to_owned())
-    }
-
     fn on_enable();
     fn on_disable();
+
+    /// Returns the command set used to register commands and dispatch handlers.
+    #[must_use]
+    fn command_set() -> &'static CommandSet {
+        static EMPTY_COMMAND_SET: CommandSet = CommandSet::empty();
+        &EMPTY_COMMAND_SET
+    }
 }
 
 impl<T: Plugin> wit::Guest for T {
     fn register_commands() -> Vec<sdk::command::CommandDefinition> {
-        T::register_commands()
+        T::command_set().definitions().to_vec()
     }
 
     fn command_handler(
         handler_id: u32,
         arguments: Vec<sdk::command::CommandArgument>,
     ) -> Result<i32, String> {
-        T::command_handler(handler_id, arguments)
+        T::command_set().dispatch(handler_id, arguments)
     }
 
     fn on_enable() {
-        // Keep registration and dispatch IDs tied to the same cached ordering.
         for (index, handler) in event_handlers().iter().enumerate() {
             let Ok(handler_id) = u32::try_from(index) else {
                 warn!("plugin has too many event handlers to assign IDs");
@@ -54,7 +49,6 @@ impl<T: Plugin> wit::Guest for T {
                 i32::from(handler.priority),
             );
         }
-
         T::on_enable();
     }
 
@@ -87,14 +81,34 @@ impl<T: Plugin> wit::Guest for T {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{
+        LazyLock,
+        atomic::{AtomicUsize, Ordering},
+    };
 
     use steel_plugin_core::EventKind;
+
+    use crate::command::{
+        ArgumentKind, CommandArgument, CommandDefinitionBuilder, CommandNodeBuilder, CommandSet,
+    };
 
     use super::{Event, EventHandler, Plugin, event_handlers, wit};
 
     static FIRST_HANDLER_CALLS: AtomicUsize = AtomicUsize::new(0);
     static SECOND_HANDLER_CALLS: AtomicUsize = AtomicUsize::new(0);
+    static COMMAND_SET_BUILDS: AtomicUsize = AtomicUsize::new(0);
+    static TEST_COMMAND_SET: LazyLock<CommandSet> = LazyLock::new(|| {
+        COMMAND_SET_BUILDS.fetch_add(1, Ordering::Relaxed);
+        let command = CommandDefinitionBuilder::new(
+            "test:command",
+            CommandNodeBuilder::literal("test").then(
+                CommandNodeBuilder::argument("value", ArgumentKind::Word).handler(command_handler),
+            ),
+        )
+        .build()
+        .expect("small command tree should fit WIT indexes");
+        CommandSet::new([command]).expect("small command set should fit WIT indexes")
+    });
 
     fn first_handler(_: &mut Event) {
         FIRST_HANDLER_CALLS.fetch_add(1, Ordering::Relaxed);
@@ -102,6 +116,14 @@ mod tests {
 
     fn second_handler(_: &mut Event) {
         SECOND_HANDLER_CALLS.fetch_add(1, Ordering::Relaxed);
+    }
+
+    fn command_handler(arguments: Vec<CommandArgument>) -> Result<i32, String> {
+        if arguments.is_empty() {
+            Ok(7)
+        } else {
+            Err("unexpected arguments".to_owned())
+        }
     }
 
     inventory::submit! {
@@ -126,6 +148,18 @@ mod tests {
         fn on_enable() {}
 
         fn on_disable() {}
+
+        fn command_set() -> &'static CommandSet {
+            &TEST_COMMAND_SET
+        }
+    }
+
+    struct EmptyPlugin;
+
+    impl Plugin for EmptyPlugin {
+        fn on_enable() {}
+
+        fn on_disable() {}
     }
 
     #[test]
@@ -137,5 +171,24 @@ mod tests {
 
         assert_eq!(FIRST_HANDLER_CALLS.load(Ordering::Relaxed), 1);
         assert_eq!(SECOND_HANDLER_CALLS.load(Ordering::Relaxed), 1);
+    }
+
+    #[test]
+    fn command_guest_methods_use_the_registered_command_set() {
+        COMMAND_SET_BUILDS.store(0, Ordering::Relaxed);
+        let definitions = <TestPlugin as wit::Guest>::register_commands();
+        assert_eq!(definitions.len(), 1);
+        assert_eq!(definitions[0].nodes[1].handler_id, Some(0));
+        assert_eq!(
+            <TestPlugin as wit::Guest>::command_handler(0, Vec::new()),
+            Ok(7)
+        );
+        assert!(<TestPlugin as wit::Guest>::command_handler(1, Vec::new()).is_err());
+        assert_eq!(COMMAND_SET_BUILDS.load(Ordering::Relaxed), 1);
+    }
+
+    #[test]
+    fn commandless_plugins_register_no_commands() {
+        assert!(<EmptyPlugin as wit::Guest>::register_commands().is_empty());
     }
 }

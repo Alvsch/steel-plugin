@@ -3,6 +3,10 @@
 //! The root exports and the [`event`] and [`rpc`] modules form the plugin-facing
 //! API. [`sdk`] exposes the generated WIT bindings for callers that need direct
 //! access to the component interface; prefer the SDK modules where possible.
+//! Command definitions are built with [`command::CommandDefinitionBuilder`] and
+//! collected into a [`command::CommandSet`] provided by [`Plugin`].
+//! Each terminal node associates its handler with
+//! [`command::CommandNodeBuilder::handler`]; the SDK assigns handler IDs.
 //!
 //! [`serde`] is re-exported for declaring typed RPC request and response values.
 
@@ -19,13 +23,20 @@ pub mod event {
     };
 }
 pub mod command {
+    //! Command definition builders and command handler registration.
+
     mod builder;
+    mod set;
 
     pub use crate::sdk::command::{
         ArgumentDefinition, ArgumentKind, ArgumentValue, CommandArgument, CommandDefinition,
         CommandNode, CommandNodeKind,
     };
-    pub use builder::{CommandDefinitionBuildError, CommandDefinitionBuilder, CommandNodeBuilder};
+    pub use builder::{
+        CommandDefinitionBuildError, CommandDefinitionBuilder, CommandNodeBuilder,
+        RegisteredCommand,
+    };
+    pub use set::{CommandHandler, CommandSet, CommandSetBuildError};
 }
 mod logging;
 mod plugin;
@@ -42,6 +53,8 @@ mod bindings;
 pub mod __export {
     // Used by plugin_export!.
     pub use crate::bindings::{export, exports};
+    pub use crate::command::CommandSet;
+    pub use crate::plugin::Plugin;
 
     // Used by #[event_handler] and #[rpc_export].
     pub use inventory::submit;
@@ -58,7 +71,6 @@ pub mod __export {
     pub use crate::sdk::logging::{debug, error, info, trace, warn};
 }
 
-// Alias the generated guest interface used to implement the plugin component.
 pub(crate) use crate::bindings::exports::host::plugin_sdk::plugin_api as wit;
 
 /// Generated WIT bindings for the plugin world.
