@@ -2,18 +2,7 @@ package host:plugin-sdk@0.3.0;
 
 interface event {
     use player.{player};
-    use data.{uuid};
-
-    record vector3 {
-        x: f64,
-        y: f64,
-        z: f64,
-    }
-
-    record rotation {
-        yaw: f32,
-        pitch: f32,
-    }
+    use data.{game-mode, rotation, uuid, vector3};
 
     record block-pos {
         x: s32,
@@ -38,13 +27,6 @@ interface event {
         south,
         west,
         east,
-    }
-
-    enum game-mode {
-        survival,
-        creative,
-        adventure,
-        spectator,
     }
 
     enum mouse-button {

@@ -21,6 +21,7 @@ wasmtime::component::bindgen!({
     imports: {
         "host:plugin-sdk/text-component": trappable,
         "host:plugin-sdk/server": trappable,
+        "host:plugin-sdk/player": trappable,
     },
     with: {
         "host:plugin-sdk/player.player": PlayerRep,

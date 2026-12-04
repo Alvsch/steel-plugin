@@ -1,7 +1,24 @@
 package host:plugin-sdk@0.3.0;
 
 interface player {
+    use data.{game-mode, location, uuid};
+    use text-component.{text-component};
+
     resource player {
-        get-health: func() -> f32;
+        uuid: func() -> uuid;
+        name: func() -> string;
+
+        location: func() -> location;
+        gamemode: func() -> game-mode;
+        set-gamemode: func(mode: game-mode);
+        health: func() -> f32;
+        set-health: func(value: f32);
+        food-level: func() -> u8;
+        set-food-level: func(value: u8);
+
+        teleport: func(to: location);
+        send-message: func(text: text-component);
+        kick: func(reason: text-component);
+        play-sound: func(sound: string, volume: f32, pitch: f32);
     }
 }

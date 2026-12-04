@@ -39,6 +39,8 @@ steel-plugin-macros = { path = "steel-plugin-macros" }
 steel-plugin-core = { path = "steel-plugin-core" }
 
 steel-core = { git = "https://github.com/Alvsch/SteelMC", rev = "c1be91edcc9b6a37d160798dee4e06838d596d0e" }
+steel-protocol = { git = "https://github.com/Alvsch/SteelMC", rev = "c1be91edcc9b6a37d160798dee4e06838d596d0e" }
+steel-registry = { git = "https://github.com/Alvsch/SteelMC", rev = "c1be91edcc9b6a37d160798dee4e06838d596d0e" }
 steel-utils = { git = "https://github.com/Alvsch/SteelMC", rev = "c1be91edcc9b6a37d160798dee4e06838d596d0e" }
 text_components = {
     git = "https://github.com/Steel-Foundation/TextComponents.git",
@@ -54,8 +56,8 @@ tokio = { version = "1.54.1", features = ["macros", "rt", "rt-multi-thread", "fs
 
 wasmtime = { version = "51.0.0", default-features = false }
 wasmtime-wasi = { version = "51.0.0", default-features = false }
-wasmparser = { version ="0.263.0", default-features = false, features = ["component-model"] }
-wit-bindgen = "0.63.0"
+wasmparser = { version ="0.264.0", default-features = false, features = ["component-model"] }
+wit-bindgen = "0.64.0"
 
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"

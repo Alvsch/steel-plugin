@@ -2,7 +2,7 @@ use steel_plugin_sdk::{Plugin, event::PlayerJoinEvent, event_handler, info};
 
 #[event_handler]
 fn event_handler(event: &mut PlayerJoinEvent) {
-    info!("event {}", event.player.get_health());
+    info!("event {}", event.player.health());
 }
 
 pub struct ListeningPlugin;

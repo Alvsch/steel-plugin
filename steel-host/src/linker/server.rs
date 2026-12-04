@@ -69,7 +69,7 @@ impl HostServer for PluginState {
         this: Resource<ServerRep>,
         uuid: Uuid,
     ) -> wasmtime::Result<Option<Resource<PlayerRep>>> {
-        let uuid = data::wasm_to_uuid(uuid);
+        let uuid = data::raise_uuid(uuid);
         let player = self
             .resources
             .table

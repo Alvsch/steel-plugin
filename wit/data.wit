@@ -1,6 +1,31 @@
 package host:plugin-sdk@0.3.0;
 
 interface data {
+    enum game-mode {
+        survival,
+        creative,
+        adventure,
+        spectator,
+    }
+
+    record vector3 {
+        x: f64,
+        y: f64,
+        z: f64,
+    }
+
+    record rotation {
+        yaw: f32,
+        pitch: f32,
+    }
+
+    record location {
+        world-key: string,
+        dimension: string,
+        position: vector3,
+        rotation: rotation,
+    }
+
     record uuid {
         hi: u64,
         lo: u64,
