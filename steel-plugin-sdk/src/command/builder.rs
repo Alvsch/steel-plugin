@@ -2,6 +2,8 @@ use crate::sdk::command::{
     ArgumentDefinition, ArgumentKind, CommandDefinition, CommandNode, CommandNodeKind,
 };
 
+use std::sync::Arc;
+
 use super::set::CommandHandler;
 
 /// A nested command node that is flattened when its definition is built.
@@ -42,10 +44,13 @@ impl CommandNodeBuilder {
         self
     }
 
-    /// Associates the handler invoked by this terminal node.
+    /// Attaches a terminal executor, matching Steel Core's command-node API.
     #[must_use]
-    pub fn handler(mut self, handler: CommandHandler) -> Self {
-        self.handler = Some(handler);
+    pub fn executes(
+        mut self,
+        executor: impl Fn(&super::set::CommandContext) -> Result<i32, String> + Send + Sync + 'static,
+    ) -> Self {
+        self.handler = Some(Arc::new(executor));
         self
     }
 }
@@ -152,12 +157,12 @@ pub struct CommandDefinitionBuildError;
 #[cfg(test)]
 mod tests {
     use crate::command::{
-        ArgumentKind, CommandArgument, CommandDefinitionBuilder, CommandNodeBuilder,
+        ArgumentKind, CommandContext, CommandDefinitionBuilder, CommandNodeBuilder,
         CommandNodeKind, CommandSet,
     };
 
-    fn handler(arguments: Vec<CommandArgument>) -> Result<i32, String> {
-        if arguments.is_empty() {
+    fn handler(context: &CommandContext) -> Result<i32, String> {
+        if context.arguments().is_empty() && context.executor().is_none() {
             Ok(1)
         } else {
             Err("unexpected arguments".to_owned())
@@ -169,8 +174,8 @@ mod tests {
         let command = CommandDefinitionBuilder::new(
             "example:greet",
             CommandNodeBuilder::literal("greet")
-                .then(CommandNodeBuilder::argument("name", ArgumentKind::Word).handler(handler))
-                .then(CommandNodeBuilder::literal("all").handler(handler)),
+                .then(CommandNodeBuilder::argument("name", ArgumentKind::Word).executes(handler))
+                .then(CommandNodeBuilder::literal("all").executes(handler)),
         )
         .alias("hello")
         .default_access()
@@ -191,5 +196,26 @@ mod tests {
         assert_eq!(definition.nodes[2].handler_id, Some(1));
         assert_eq!(definition.aliases, ["hello"]);
         assert!(definition.default_access);
+    }
+
+    #[test]
+    fn executor_closures_can_capture_registration_state() {
+        let expected = 3;
+        let command = CommandDefinitionBuilder::new(
+            "example:captured",
+            CommandNodeBuilder::literal("captured").executes(move |context| {
+                if context.source().player().is_none() {
+                    Ok(expected)
+                } else {
+                    Err("unexpected player executor".to_owned())
+                }
+            }),
+        )
+        .build()
+        .expect("small command tree should fit WIT indexes");
+        let commands =
+            CommandSet::new([command]).expect("small command set should fit WIT indexes");
+
+        assert_eq!(commands.dispatch(0, Vec::new(), None), Ok(expected));
     }
 }

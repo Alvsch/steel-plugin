@@ -5,8 +5,8 @@
 //! access to the component interface; prefer the SDK modules where possible.
 //! Command definitions are built with [`command::CommandDefinitionBuilder`] and
 //! collected into a [`command::CommandSet`] provided by [`Plugin`].
-//! Each terminal node associates its handler with
-//! [`command::CommandNodeBuilder::handler`]; the SDK assigns handler IDs.
+//! Each terminal node associates its executor with
+//! [`command::CommandNodeBuilder::executes`]; the SDK assigns handler IDs.
 //!
 //! [`serde`] is re-exported for declaring typed RPC request and response values.
 
@@ -36,7 +36,9 @@ pub mod command {
         CommandDefinitionBuildError, CommandDefinitionBuilder, CommandNodeBuilder,
         RegisteredCommand,
     };
-    pub use set::{CommandHandler, CommandSet, CommandSetBuildError};
+    pub use set::{
+        CommandContext, CommandHandler, CommandSet, CommandSetBuildError, CommandSource,
+    };
 }
 mod logging;
 mod plugin;

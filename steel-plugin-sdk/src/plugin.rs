@@ -33,8 +33,9 @@ impl<T: Plugin> wit::Guest for T {
     fn command_handler(
         handler_id: u32,
         arguments: Vec<sdk::command::CommandArgument>,
+        executor: Option<sdk::player::Player>,
     ) -> Result<i32, String> {
-        T::command_set().dispatch(handler_id, arguments)
+        T::command_set().dispatch(handler_id, arguments, executor)
     }
 
     fn on_enable() {
@@ -89,7 +90,7 @@ mod tests {
     use steel_plugin_core::EventKind;
 
     use crate::command::{
-        ArgumentKind, CommandArgument, CommandDefinitionBuilder, CommandNodeBuilder, CommandSet,
+        ArgumentKind, CommandContext, CommandDefinitionBuilder, CommandNodeBuilder, CommandSet,
     };
 
     use super::{Event, EventHandler, Plugin, event_handlers, wit};
@@ -102,7 +103,7 @@ mod tests {
         let command = CommandDefinitionBuilder::new(
             "test:command",
             CommandNodeBuilder::literal("test").then(
-                CommandNodeBuilder::argument("value", ArgumentKind::Word).handler(command_handler),
+                CommandNodeBuilder::argument("value", ArgumentKind::Word).executes(command_handler),
             ),
         )
         .build()
@@ -118,8 +119,8 @@ mod tests {
         SECOND_HANDLER_CALLS.fetch_add(1, Ordering::Relaxed);
     }
 
-    fn command_handler(arguments: Vec<CommandArgument>) -> Result<i32, String> {
-        if arguments.is_empty() {
+    fn command_handler(context: &CommandContext) -> Result<i32, String> {
+        if context.arguments().is_empty() && context.executor().is_none() {
             Ok(7)
         } else {
             Err("unexpected arguments".to_owned())
@@ -180,10 +181,10 @@ mod tests {
         assert_eq!(definitions.len(), 1);
         assert_eq!(definitions[0].nodes[1].handler_id, Some(0));
         assert_eq!(
-            <TestPlugin as wit::Guest>::command_handler(0, Vec::new()),
+            <TestPlugin as wit::Guest>::command_handler(0, Vec::new(), None),
             Ok(7)
         );
-        assert!(<TestPlugin as wit::Guest>::command_handler(1, Vec::new()).is_err());
+        assert!(<TestPlugin as wit::Guest>::command_handler(1, Vec::new(), None).is_err());
         assert_eq!(COMMAND_SET_BUILDS.load(Ordering::Relaxed), 1);
     }
 

@@ -4,6 +4,7 @@ use steel_core::command::{
     CommandArgument, CommandContext, CommandError, CommandNode, CommandRegistration,
     argument as core_argument, literal as core_literal,
 };
+use steel_core::player::Player as CorePlayer;
 use steel_utils::Identifier;
 
 use crate::{
@@ -87,8 +88,9 @@ fn build_node(
         let plugin = Arc::clone(plugin);
         let arguments = arguments.clone();
         result = result.executes(move |context| {
+            let executor = context.source().player().map(Arc::clone);
             let arguments = lower_arguments(*context, &arguments)?;
-            invoke_handler(&plugin, handler_id, arguments)
+            invoke_handler(&plugin, handler_id, arguments, executor)
         });
     }
 
@@ -142,15 +144,26 @@ fn invoke_handler(
     plugin: &Plugin,
     handler_id: u32,
     arguments: Vec<wit_command::CommandArgument>,
+    executor: Option<Arc<CorePlayer>>,
 ) -> Result<i32, CommandError> {
     if plugin.status() != PluginStatus::Enabled {
         return Err(CommandError::from("plugin is not enabled"));
     }
     let mut runtime = plugin.runtime.lock();
     let PluginRuntime { store, bindings } = &mut *runtime;
+    let executor = executor
+        .map(|player| {
+            store
+                .data_mut()
+                .resources
+                .table
+                .push(Arc::downgrade(&player))
+        })
+        .transpose()
+        .map_err(|error| CommandError::from(error.to_string()))?;
     let result = bindings
         .host_plugin_sdk_plugin_api()
-        .call_command_handler(store, handler_id, &arguments)
+        .call_command_handler(store, handler_id, &arguments, executor)
         .map_err(|error| CommandError::from(error.to_string()))?;
     result.map_err(CommandError::from)
 }

@@ -3,23 +3,20 @@ use std::sync::LazyLock;
 use steel_plugin_sdk::{
     Plugin,
     command::{
-        ArgumentKind, ArgumentValue, CommandArgument, CommandDefinitionBuilder, CommandNodeBuilder,
-        CommandSet,
+        ArgumentKind, CommandContext, CommandDefinitionBuilder, CommandNodeBuilder, CommandSet,
     },
     info,
 };
 
 pub struct CommandPlugin;
 
-fn greet(arguments: Vec<CommandArgument>) -> Result<i32, String> {
-    let Some(CommandArgument {
-        value: ArgumentValue::Text(name),
-        ..
-    }) = arguments.first()
-    else {
-        return Err("missing name argument".to_owned());
-    };
-    info!("hello, {name}!");
+fn greet(context: &CommandContext) -> Result<i32, String> {
+    let name = context.string("name")?;
+    if let Some(executor) = context.executor() {
+        info!("hello, {name}! invoked by {}", executor.name());
+    } else {
+        info!("hello, {name}!");
+    }
     Ok(1)
 }
 
@@ -37,7 +34,7 @@ impl Plugin for CommandPlugin {
             let command = CommandDefinitionBuilder::new(
                 "example:greet",
                 CommandNodeBuilder::literal("greet")
-                    .then(CommandNodeBuilder::argument("name", ArgumentKind::Word).handler(greet)),
+                    .then(CommandNodeBuilder::argument("name", ArgumentKind::Word).executes(greet)),
             )
             .alias("hello")
             .default_access()
