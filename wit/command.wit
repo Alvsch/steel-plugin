@@ -3,12 +3,12 @@ package host:plugin-sdk@0.3.0;
 interface command {
     use data.{identifier};
 
-    enum argument-kind {
+    variant argument-kind {
         boolean,
-        integer,
-        long,
-        float,
-        double,
+        integer(tuple<s32, s32>),
+        long(tuple<s64, s64>),
+        float(tuple<f32, f32>),
+        double(tuple<f64, f64>),
         word,
         phrase,
         greedy-string,

@@ -105,10 +105,10 @@ fn build_node(
 fn core_argument_type(kind: ArgumentKind) -> CommandArgument {
     match kind {
         ArgumentKind::Boolean => CommandArgument::boolean(),
-        ArgumentKind::Integer => CommandArgument::integer(i32::MIN, i32::MAX),
-        ArgumentKind::Long => CommandArgument::long(i64::MIN, i64::MAX),
-        ArgumentKind::Float => CommandArgument::float(f32::MIN, f32::MAX),
-        ArgumentKind::Double => CommandArgument::double(f64::MIN, f64::MAX),
+        ArgumentKind::Integer((min, max)) => CommandArgument::integer(min, max),
+        ArgumentKind::Long((min, max)) => CommandArgument::long(min, max),
+        ArgumentKind::Float((min, max)) => CommandArgument::float(min, max),
+        ArgumentKind::Double((min, max)) => CommandArgument::double(min, max),
         ArgumentKind::Word => CommandArgument::word(),
         ArgumentKind::Phrase => CommandArgument::string(),
         ArgumentKind::GreedyString => CommandArgument::greedy_string(),
@@ -124,10 +124,12 @@ fn lower_arguments(
         .map(|argument| {
             let value = match argument.kind {
                 ArgumentKind::Boolean => ArgumentValue::Boolean(context.boolean(&argument.name)?),
-                ArgumentKind::Integer => ArgumentValue::Integer(context.integer(&argument.name)?),
-                ArgumentKind::Long => ArgumentValue::Long(context.long(&argument.name)?),
-                ArgumentKind::Float => ArgumentValue::Float(context.float(&argument.name)?),
-                ArgumentKind::Double => ArgumentValue::Double(context.double(&argument.name)?),
+                ArgumentKind::Integer(..) => {
+                    ArgumentValue::Integer(context.integer(&argument.name)?)
+                }
+                ArgumentKind::Long(..) => ArgumentValue::Long(context.long(&argument.name)?),
+                ArgumentKind::Float(..) => ArgumentValue::Float(context.float(&argument.name)?),
+                ArgumentKind::Double(..) => ArgumentValue::Double(context.double(&argument.name)?),
                 ArgumentKind::Word | ArgumentKind::Phrase | ArgumentKind::GreedyString => {
                     ArgumentValue::Text(context.string(&argument.name)?.to_owned())
                 }
