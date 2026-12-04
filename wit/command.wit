@@ -1,0 +1,57 @@
+package host:plugin-sdk@0.3.0;
+
+interface command {
+    use data.{identifier};
+
+    enum argument-kind {
+        boolean,
+        integer,
+        long,
+        float,
+        double,
+        word,
+        phrase,
+        greedy-string,
+    }
+
+    record argument-definition {
+        name: string,
+        kind: argument-kind,
+    }
+
+    variant command-node-kind {
+        literal(string),
+        argument(argument-definition),
+    }
+
+    /// Node indexes refer to entries in the enclosing command definition.
+    record command-node {
+        kind: command-node-kind,
+        children: list<u32>,
+        handler-id: option<u32>,
+    }
+
+    /// The root node must be a literal matching the path in id. Child indexes
+    /// must refer to nodes in this definition and form a tree.
+    record command-definition {
+        id: identifier,
+        aliases: list<string>,
+        default-access: bool,
+        nodes: list<command-node>,
+        root: u32,
+    }
+
+    variant argument-value {
+        boolean(bool),
+        integer(s32),
+        long(s64),
+        float(f32),
+        double(f64),
+        text(string),
+    }
+
+    record command-argument {
+        name: string,
+        value: argument-value,
+    }
+}

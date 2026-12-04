@@ -1,0 +1,15 @@
+[package]
+name = "command-plugin"
+description = "A plugin that declares a command during startup"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+steel-plugin-sdk.workspace = true
+
+[lints]
+workspace = true

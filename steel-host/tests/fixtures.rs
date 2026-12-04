@@ -5,7 +5,8 @@ use anyhow::{Context, bail};
 use tempfile::TempDir;
 use tokio::fs::{copy, create_dir_all};
 
-const FIXTURE_WASM_FILES: [&str; 3] = [
+const FIXTURE_WASM_FILES: [&str; 4] = [
+    "command_plugin.wasm",
     "provider_plugin.wasm",
     "consumer_plugin.wasm",
     "listening_plugin.wasm",

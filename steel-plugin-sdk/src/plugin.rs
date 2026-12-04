@@ -13,11 +13,34 @@ fn event_handlers() -> &'static [&'static EventHandler] {
 
 /// Lifecycle hooks implemented by a plugin type.
 pub trait Plugin {
+    #[must_use]
+    fn register_commands() -> Vec<sdk::command::CommandDefinition> {
+        Vec::new()
+    }
+
+    fn command_handler(
+        _handler_id: u32,
+        _arguments: Vec<sdk::command::CommandArgument>,
+    ) -> Result<i32, String> {
+        Err("plugin does not implement command handlers".to_owned())
+    }
+
     fn on_enable();
     fn on_disable();
 }
 
 impl<T: Plugin> wit::Guest for T {
+    fn register_commands() -> Vec<sdk::command::CommandDefinition> {
+        T::register_commands()
+    }
+
+    fn command_handler(
+        handler_id: u32,
+        arguments: Vec<sdk::command::CommandArgument>,
+    ) -> Result<i32, String> {
+        T::command_handler(handler_id, arguments)
+    }
+
     fn on_enable() {
         // Keep registration and dispatch IDs tied to the same cached ordering.
         for (index, handler) in event_handlers().iter().enumerate() {

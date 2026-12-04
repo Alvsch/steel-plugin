@@ -1,4 +1,5 @@
 build-plugin:
+    cargo build -p command-plugin --target wasm32-wasip2 --profile profiling
     cargo build -p listening-plugin --target wasm32-wasip2 --profile profiling
     cargo build -p provider-plugin --target wasm32-wasip2 --profile profiling
     cargo build -p consumer-plugin --target wasm32-wasip2 --profile profiling

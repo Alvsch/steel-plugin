@@ -299,6 +299,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "command-plugin"
+version = "0.1.0"
+dependencies = [
+ "steel-plugin-sdk",
+]
+
+[[package]]
 name = "const-oid"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -18,6 +18,15 @@ pub mod event {
         PlayerRespawnEvent, PlayerTeleportEvent, QuickCraft, Rotation, SwapTarget, Uuid, Vector3,
     };
 }
+pub mod command {
+    mod builder;
+
+    pub use crate::sdk::command::{
+        ArgumentDefinition, ArgumentKind, ArgumentValue, CommandArgument, CommandDefinition,
+        CommandNode, CommandNodeKind,
+    };
+    pub use builder::{CommandDefinitionBuildError, CommandDefinitionBuilder, CommandNodeBuilder};
+}
 mod logging;
 mod plugin;
 mod registration;

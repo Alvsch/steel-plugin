@@ -68,6 +68,7 @@ mod tests {
 
     #[test]
     fn rpc_access_requires_a_direct_dependency() {
+        let host = Arc::new(HostState::new());
         let state = PluginState::new(
             Arc::downgrade(&host),
             WasiCtxBuilder::new().build(),

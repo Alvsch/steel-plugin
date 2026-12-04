@@ -1,9 +1,12 @@
 package host:plugin-sdk@0.3.0;
 
 interface plugin-api {
+    use command.{command-argument, command-definition};
     use event.{event};
     use rpc.{rpc-error};
 
+    register-commands: func() -> list<command-definition>;
+    command-handler: func(handler-id: u32, arguments: list<command-argument>) -> result<s32, string>;
     on-enable: func();
     on-disable: func();
 
