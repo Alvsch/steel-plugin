@@ -1,7 +1,4 @@
-use std::{
-    str::FromStr,
-    sync::{Arc, OnceLock, Weak},
-};
+use std::{str::FromStr, sync::Arc};
 
 use steel_utils::Identifier;
 use text_components::TextComponent;
@@ -17,8 +14,6 @@ use crate::{
     },
     plugin::PluginState,
 };
-
-pub static SERVER: OnceLock<Weak<steel_core::server::Server>> = OnceLock::new();
 
 fn upgrade_server(
     state: &PluginState,
@@ -45,8 +40,9 @@ impl server::Host for PluginState {
     }
 
     fn get_server(&mut self) -> wasmtime::Result<Resource<ServerRep>> {
-        let server = SERVER
-            .get()
+        let server = self
+            .host
+            .server()
             .context("no server set")?
             .upgrade()
             .context("server dropped")?;

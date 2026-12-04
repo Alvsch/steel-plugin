@@ -17,6 +17,11 @@ use steel_core::plugin_api::PluginHost;
 use steel_plugin_core::EventKind;
 use steel_utils::locks::SyncMutex;
 
+/// Error returned when attempting to bind a second server to a plugin host.
+#[derive(Debug, thiserror::Error)]
+#[error("a server is already bound to this plugin host")]
+pub struct ServerAlreadyBound;
+
 /// Owns the Wasmtime engine, loaded plugins, and host-side plugin services.
 pub struct WasmHost {
     engine: WasmEngine,
@@ -46,6 +51,19 @@ impl WasmHost {
                 .map_err(PluginError::Engine)?,
             state: Arc::new(HostState::new()),
         })
+    }
+
+    /// Associates this plugin host with a server for the `get-server` WIT function.
+    ///
+    /// The host keeps a weak reference; the caller remains responsible for the server lifetime.
+    /// Returns an error if a server has already been bound.
+    pub fn set_server(
+        &self,
+        server: &Arc<steel_core::server::Server>,
+    ) -> Result<(), ServerAlreadyBound> {
+        self.state
+            .set_server(server)
+            .map_err(|_| ServerAlreadyBound)
     }
 
     /// Compile and instantiate a discovered plugin.

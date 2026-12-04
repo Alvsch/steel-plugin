@@ -3,7 +3,7 @@ use crate::plugin::Plugin;
 use crate::plugin::PluginHandle;
 use std::{
     collections::HashMap,
-    sync::{Arc, Weak},
+    sync::{Arc, OnceLock, Weak},
 };
 use steel_utils::locks::SyncRwLock;
 use tracing::warn;
@@ -11,6 +11,7 @@ use tracing::warn;
 pub(crate) struct HostState {
     pub(crate) handler_registry: SyncRwLock<HandlerRegistry>,
     plugins: SyncRwLock<HashMap<String, Weak<Plugin>>>,
+    server: OnceLock<Weak<steel_core::server::Server>>,
 }
 
 impl Default for HostState {
@@ -25,7 +26,20 @@ impl HostState {
         Self {
             handler_registry: SyncRwLock::new(HandlerRegistry::new()),
             plugins: SyncRwLock::new(HashMap::new()),
+            server: OnceLock::new(),
         }
+    }
+
+    pub(crate) fn set_server(
+        &self,
+        server: &Arc<steel_core::server::Server>,
+    ) -> Result<(), Weak<steel_core::server::Server>> {
+        self.server.set(Arc::downgrade(server))
+    }
+
+    #[must_use]
+    pub(crate) fn server(&self) -> Option<Weak<steel_core::server::Server>> {
+        self.server.get().cloned()
     }
 
     #[must_use]
