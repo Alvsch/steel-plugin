@@ -3,7 +3,8 @@ package host:plugin-sdk@0.3.0;
 interface server {
     use player.{player};
     use text-component.{text-component};
-    use data.{uuid};
+    use data.{identifier, uuid};
+    use %world.{%world};
 
     record version-info {
         minecraft: string,
@@ -23,8 +24,8 @@ interface server {
         player-by-uuid: func(id: uuid) -> option<player>;
         player-by-name: func(name: string) -> option<player>;
 
-        // worlds: func() -> list<world>;
-        // world-by-key: func(key: string) -> option<world>;
+        worlds: func() -> list<%world>;
+        world-by-key: func(key: identifier) -> option<%world>;
 
         tick-count: func() -> u64;
         mspt: func() -> f32;

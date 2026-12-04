@@ -14,6 +14,7 @@ pub type HostLinker = Linker<PluginState>;
 
 pub type PlayerRep = std::sync::Arc<steel_core::player::Player>;
 pub type ServerRep = std::sync::Arc<steel_core::server::Server>;
+pub type WorldRep = std::sync::Weak<steel_core::world::World>;
 
 wasmtime::component::bindgen!({
     path: "../wit",
@@ -22,11 +23,13 @@ wasmtime::component::bindgen!({
         "host:plugin-sdk/text-component": trappable,
         "host:plugin-sdk/server": trappable,
         "host:plugin-sdk/player": trappable,
+        "host:plugin-sdk/world": trappable,
     },
     with: {
         "host:plugin-sdk/player.player": PlayerRep,
         "host:plugin-sdk/text-component.text-component": text_components::TextComponent,
         "host:plugin-sdk/server.server": ServerRep,
+        "host:plugin-sdk/world.world": WorldRep,
     }
 });
 

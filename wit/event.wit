@@ -2,13 +2,7 @@ package host:plugin-sdk@0.3.0;
 
 interface event {
     use player.{player};
-    use data.{game-mode, rotation, uuid, vector3};
-
-    record block-pos {
-        x: s32,
-        y: s32,
-        z: s32,
-    }
+    use data.{game-mode, identifier, rotation, uuid, vector3, block-pos};
 
     record item-stack {
         item: string,
@@ -155,8 +149,8 @@ interface event {
 
     record player-respawn-event {
         player: player,
-        world-key: string,
-        dimension: string,
+        world-key: identifier,
+        dimension: identifier,
         pos: block-pos,
         yaw: f32,
         pitch: f32,

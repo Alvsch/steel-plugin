@@ -1,6 +1,9 @@
 package host:plugin-sdk@0.3.0;
 
 interface data {
+    /// Namespaced key, e.g. "minecraft:overworld"
+    type identifier = string;
+
     enum game-mode {
         survival,
         creative,
@@ -14,14 +17,25 @@ interface data {
         z: f64,
     }
 
+    record block-pos {
+        x: s32,
+        y: s32,
+        z: s32,
+    }
+
+    record chunk-pos {
+        x: s32,
+        z: s32,
+    }
+
     record rotation {
         yaw: f32,
         pitch: f32,
     }
 
     record location {
-        world-key: string,
-        dimension: string,
+        world-key: identifier,
+        dimension: identifier,
         position: vector3,
         rotation: rotation,
     }

@@ -18,6 +18,7 @@ world plugin-world {
     import event;
     import server;
     import text-component;
+    import %world;
 
     export plugin-api;
 }

@@ -1,11 +1,15 @@
-use std::sync::{OnceLock, Weak};
+use std::{
+    str::FromStr,
+    sync::{Arc, OnceLock, Weak},
+};
 
+use steel_utils::Identifier;
 use text_components::TextComponent;
 use wasmtime::{component::Resource, error::Context};
 
 use crate::{
     linker::{
-        PlayerRep, ServerRep, data,
+        PlayerRep, ServerRep, WorldRep, data,
         host::plugin_sdk::{
             data::Uuid,
             server::{self, HostServer, VersionInfo},
@@ -100,6 +104,40 @@ impl HostServer for PluginState {
             }
             None => Ok(None),
         }
+    }
+
+    fn worlds(
+        &mut self,
+        this: Resource<ServerRep>,
+    ) -> wasmtime::Result<Vec<Resource<WorldRep>>> {
+        let server = self.resources.table.get(&this)?;
+        let worlds = server.worlds.values().map(Arc::downgrade).collect::<Vec<_>>();
+        let mut mapped_worlds = Vec::with_capacity(worlds.len());
+        for world in worlds {
+            mapped_worlds.push(self.resources.table.push(world)?);
+        }
+        Ok(mapped_worlds)
+    }
+
+    fn world_by_key(
+        &mut self,
+        this: Resource<ServerRep>,
+        key: String,
+    ) -> wasmtime::Result<Option<Resource<WorldRep>>> {
+        let Ok(key) = Identifier::from_str(&key) else {
+            return Ok(None);
+        };
+        let world = self
+            .resources
+            .table
+            .get(&this)?
+            .worlds
+            .get(&key)
+            .map(Arc::downgrade);
+
+        Ok(world
+            .map(|world| self.resources.table.push(world))
+            .transpose()?)
     }
 
     fn tick_count(&mut self, this: Resource<ServerRep>) -> wasmtime::Result<u64> {

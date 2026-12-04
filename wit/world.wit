@@ -1,0 +1,87 @@
+package host:plugin-sdk@0.3.0;
+
+interface %world {
+    use data.{identifier, block-pos, chunk-pos};
+
+    enum weather {
+        clear,
+        rain,
+        thunder,
+    }
+
+    enum difficulty {
+        peaceful,
+        easy,
+        normal,
+        hard,
+    }
+
+    variant block-state-error {
+        unknown-block(identifier),
+        invalid-property(string),
+    }
+
+    flags set-block-flags {
+        /// Run neighbor updates around the changed block
+        notify-neighbors,
+        /// Send the change to nearby clients
+        update-clients,
+        /// Do not drop items from the replaced block
+        suppress-drops,
+    }
+
+    resource block-state {
+        /// Parse "minecraft:oak_stairs[facing=north,half=top]"
+        parse: static func(input: string) -> result<block-state, block-state-error>;
+
+        block: func() -> identifier;
+        is-air: func() -> bool;
+        property: func(name: string) -> option<string>;
+        properties: func() -> list<tuple<string, string>>;
+        with-property: func(name: string, value: string) -> result<block-state, block-state-error>;
+    }
+
+    /// Weak handle to a chunk position in a world.
+    resource chunk {
+        pos: func() -> chunk-pos;
+        /// False if the chunk is unloaded or the parent world is stale.
+        is-loaded: func() -> bool;
+        get-block: func(pos: block-pos) -> block-state;
+    }
+
+    /// Weak handle backed by the world key. Use is-valid to check whether it remains loaded.
+    resource %world {
+        key: func() -> identifier;
+        dimension: func() -> identifier;
+        is-valid: func() -> bool;
+
+        /// Vertical build limits
+        min-y: func() -> s32;
+        max-y: func() -> s32;
+
+        /// Blocks
+        get-block: func(pos: block-pos) -> block-state;
+        set-block: func(
+            pos: block-pos,
+            state: borrow<block-state>,
+            %flags: set-block-flags
+        );
+
+        /// Chunks
+        is-chunk-loaded: func(pos: chunk-pos) -> bool;
+        get-chunk: func(pos: chunk-pos) -> option<chunk>;
+
+        /// Time and weather
+        game-time: func() -> u64;
+        day-time: func() -> u64;
+        set-day-time: func(ticks: u64);
+        weather: func() -> weather;
+        set-weather: func(weather: weather, duration-ticks: option<u32>);
+
+        /// World settings
+        spawn-pos: func() -> block-pos;
+        set-spawn-pos: func(pos: block-pos);
+        difficulty: func() -> difficulty;
+        set-difficulty: func(difficulty: difficulty);
+    }
+}
