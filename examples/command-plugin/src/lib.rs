@@ -6,6 +6,7 @@ use steel_plugin_sdk::{
         ArgumentKind, CommandContext, CommandDefinitionBuilder, CommandNodeBuilder, CommandSet,
     },
     info,
+    sdk::text_component::TextComponent,
 };
 
 pub struct CommandPlugin;
@@ -13,7 +14,7 @@ pub struct CommandPlugin;
 fn greet(context: &CommandContext) -> Result<i32, String> {
     let name = context.string("name")?;
     if let Some(executor) = context.executor() {
-        info!("hello, {name}! invoked by {}", executor.name());
+        executor.send_message(TextComponent::plain(&format!("hello, {name}!")));
     } else {
         info!("hello, {name}!");
     }
