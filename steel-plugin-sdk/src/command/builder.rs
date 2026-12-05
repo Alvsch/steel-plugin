@@ -57,7 +57,6 @@ impl CommandNodeBuilder {
 
 /// Builds a command definition and its handler table from nested nodes.
 pub struct CommandDefinitionBuilder {
-    id: String,
     aliases: Vec<String>,
     default_access: bool,
     root: CommandNodeBuilder,
@@ -66,9 +65,8 @@ pub struct CommandDefinitionBuilder {
 impl CommandDefinitionBuilder {
     /// Creates a command definition with its stable identifier and root node.
     #[must_use]
-    pub fn new(id: impl Into<String>, root: CommandNodeBuilder) -> Self {
+    pub const fn new(root: CommandNodeBuilder) -> Self {
         Self {
-            id: id.into(),
             aliases: Vec::new(),
             default_access: false,
             root,
@@ -98,7 +96,6 @@ impl CommandDefinitionBuilder {
         let root = flatten_node(self.root, &mut nodes, &mut handlers)?;
         Ok(RegisteredCommand {
             definition: CommandDefinition {
-                id: self.id,
                 aliases: self.aliases,
                 default_access: self.default_access,
                 nodes,
@@ -172,7 +169,6 @@ mod tests {
     #[test]
     fn builder_flattens_nested_nodes_in_preorder() {
         let command = CommandDefinitionBuilder::new(
-            "example:greet",
             CommandNodeBuilder::literal("greet")
                 .then(CommandNodeBuilder::argument("name", ArgumentKind::Word).executes(handler))
                 .then(CommandNodeBuilder::literal("all").executes(handler)),
@@ -202,7 +198,6 @@ mod tests {
     fn executor_closures_can_capture_registration_state() {
         let expected = 3;
         let command = CommandDefinitionBuilder::new(
-            "example:captured",
             CommandNodeBuilder::literal("captured").executes(move |context| {
                 if context.source().player().is_none() {
                     Ok(expected)

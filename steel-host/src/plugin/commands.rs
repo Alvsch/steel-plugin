@@ -29,10 +29,16 @@ fn convert_definition(
     plugin: &Arc<Plugin>,
     definition: CommandDefinition,
 ) -> Result<CommandRegistration, String> {
-    let identifier = definition
-        .id
+    let root_node = &definition.nodes[definition.root as usize];
+    let command_name = match &root_node.kind {
+        CommandNodeKind::Literal(name) => name.clone(),
+        CommandNodeKind::Argument(_) => return Err("root node must be a literal".into()),
+    };
+    let id_string = format!("{}:{}", plugin.name, command_name);
+    let identifier = id_string
         .parse::<Identifier>()
-        .map_err(|error| format!("invalid command identifier {:?}: {error}", definition.id))?;
+        .map_err(|error| format!("invalid command identifier {id_string:?}: {error}"))?;
+
     let mut visited = vec![false; definition.nodes.len()];
     let root = build_node(
         plugin,

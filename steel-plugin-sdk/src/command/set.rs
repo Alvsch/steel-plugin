@@ -223,13 +223,11 @@ mod tests {
     #[test]
     fn handler_ids_are_assigned_across_command_definitions() {
         let first = CommandDefinitionBuilder::new(
-            "test:first",
             CommandNodeBuilder::literal("first").executes(first_handler),
         )
         .build()
         .expect("small command tree should fit WIT indexes");
         let second = CommandDefinitionBuilder::new(
-            "test:second",
             CommandNodeBuilder::literal("second").executes(second_handler),
         )
         .build()

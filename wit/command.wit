@@ -34,7 +34,6 @@ interface command {
     /// The root node must be a literal matching the path in id. Child indexes
     /// must refer to nodes in this definition and form a tree.
     record command-definition {
-        id: identifier,
         aliases: list<string>,
         default-access: bool,
         nodes: list<command-node>,

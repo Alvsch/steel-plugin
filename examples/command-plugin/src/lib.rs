@@ -33,7 +33,6 @@ impl Plugin for CommandPlugin {
     fn command_set() -> &'static CommandSet {
         static COMMAND_SET: LazyLock<CommandSet> = LazyLock::new(|| {
             let command = CommandDefinitionBuilder::new(
-                "example:greet",
                 CommandNodeBuilder::literal("greet")
                     .then(CommandNodeBuilder::argument("name", ArgumentKind::Word).executes(greet)),
             )

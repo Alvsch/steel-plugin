@@ -8,6 +8,7 @@ use std::{
 };
 use steel_plugin_core::PluginMeta;
 use steel_plugin_core::STEEL_API_VERSION;
+use steel_utils::Identifier;
 use tracing::warn;
 
 /// A plugin's metadata and the path to its WebAssembly component.
@@ -81,6 +82,17 @@ fn discover(file_path: &Path) -> anyhow::Result<PluginMeta> {
 
     if plugin_meta.name == "steel" {
         bail!("Skipping plugin 'steel': this name is reserved and cannot be loaded.");
+    }
+
+    if !plugin_meta
+        .name
+        .chars()
+        .all(Identifier::valid_namespace_char)
+    {
+        bail!(
+            "Plugin name '{}' is not a valid namespace",
+            plugin_meta.name
+        );
     }
 
     if !is_compatible_api_version(&plugin_meta.api_version) {

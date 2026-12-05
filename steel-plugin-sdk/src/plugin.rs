@@ -119,12 +119,9 @@ mod tests {
     static COMMAND_SET_BUILDS: AtomicUsize = AtomicUsize::new(0);
     static TEST_COMMAND_SET: LazyLock<CommandSet> = LazyLock::new(|| {
         COMMAND_SET_BUILDS.fetch_add(1, Ordering::Relaxed);
-        let command = CommandDefinitionBuilder::new(
-            "test:command",
-            CommandNodeBuilder::literal("test").then(
-                CommandNodeBuilder::argument("value", ArgumentKind::Word).executes(command_handler),
-            ),
-        )
+        let command = CommandDefinitionBuilder::new(CommandNodeBuilder::literal("test").then(
+            CommandNodeBuilder::argument("value", ArgumentKind::Word).executes(command_handler),
+        ))
         .build()
         .expect("small command tree should fit WIT indexes");
         CommandSet::new([command]).expect("small command set should fit WIT indexes")
