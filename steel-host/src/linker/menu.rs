@@ -625,7 +625,6 @@ impl menu::Host for PluginState {
         if let Some(error) = persistence_error {
             return Ok(Err(format!("could not persist menu item: {error}")));
         }
-        player.broadcast_inventory_changes();
         Ok(Ok(()))
     }
 

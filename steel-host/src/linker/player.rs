@@ -139,7 +139,6 @@ impl player::HostPlayer for PluginState {
             }
             inventory.set_item(slot, item);
         }
-        player.broadcast_inventory_changes();
         Ok(Ok(()))
     }
 
@@ -181,7 +180,6 @@ impl player::HostPlayer for PluginState {
             inventory.set_item(slot, item);
             inventory.set_changed();
         }
-        player.broadcast_inventory_changes();
         Ok(Ok(()))
     }
 
