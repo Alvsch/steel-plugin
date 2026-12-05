@@ -1348,6 +1348,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "inventory-plugin"
+version = "0.1.0"
+dependencies = [
+ "steel-plugin-sdk",
+]
+
+[[package]]
 name = "ipnet"
 version = "2.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2737,6 +2744,7 @@ dependencies = [
  "anyhow",
  "rmp-serde",
  "semver",
+ "serde",
  "serde_json",
  "steel-core",
  "steel-plugin-core",

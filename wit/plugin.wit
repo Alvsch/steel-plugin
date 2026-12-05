@@ -24,6 +24,7 @@ world plugin-world {
     import player;
     import rpc;
     import event;
+    import menu;
     import server;
     import text-component;
     import %world;

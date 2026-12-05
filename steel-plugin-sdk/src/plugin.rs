@@ -3,6 +3,7 @@ use std::sync::OnceLock;
 use crate::{
     command::CommandSet,
     event::Event,
+    menu::{self, ClickOutcome, MenuClick},
     registration::{EventHandler, RpcMethod},
     sdk, warn, wit,
 };
@@ -50,6 +51,7 @@ impl<T: Plugin> wit::Guest for T {
                 i32::from(handler.priority),
             );
         }
+        menu::register_handlers();
         T::on_enable();
     }
 
@@ -67,6 +69,23 @@ impl<T: Plugin> wit::Guest for T {
     }
 
     fn event_handler(handler_id: u32, mut event: Event) -> Event {
+        if handler_id & menu::MENU_HANDLER_FLAG != 0 {
+            let handler_id = handler_id & !menu::MENU_HANDLER_FLAG;
+            let Event::InventoryClickEvent(click) = &mut event else {
+                warn!("menu handler received a non-inventory event");
+                return event;
+            };
+            let menu_click = MenuClick {
+                player: &click.player,
+                container_id: click.container_id,
+                click: &click.click,
+            };
+            if menu::dispatch(handler_id, &menu_click) == ClickOutcome::Consume {
+                click.cancelled = true;
+            }
+            return event;
+        }
+
         let Ok(index) = usize::try_from(handler_id) else {
             warn!("host called for unknown handler id: {handler_id}");
             return event;

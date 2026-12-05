@@ -1,0 +1,15 @@
+[package]
+name = "inventory-plugin"
+description = "A plugin that opens a custom menu backed by a persistent inventory"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+steel-plugin-sdk.workspace = true
+
+[lints]
+workspace = true

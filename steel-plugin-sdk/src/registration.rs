@@ -11,6 +11,13 @@ pub struct EventHandler {
 
 inventory::collect!(EventHandler);
 
+#[doc(hidden)]
+pub struct MenuClickHandler {
+    pub function: for<'a> fn(&crate::menu::MenuClick<'a>) -> crate::menu::ClickOutcome,
+}
+
+inventory::collect!(MenuClickHandler);
+
 pub type RpcFunction = fn(&[u8]) -> Result<Option<Vec<u8>>, crate::sdk::rpc::RpcError>;
 
 #[doc(hidden)]

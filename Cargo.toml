@@ -8,6 +8,7 @@ members = [
     "examples/provider-plugin",
     "examples/listening-plugin",
     "examples/command-plugin",
+    "examples/inventory-plugin",
 ]
 resolver = "2"
 

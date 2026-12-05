@@ -4,6 +4,7 @@ use proc_macro::TokenStream;
 use syn::{ItemFn, parse_macro_input};
 
 mod event_handler;
+mod menu_handler;
 mod plugin_export;
 mod rpc_export;
 mod sdk_path;
@@ -92,4 +93,15 @@ pub fn event_handler(args: TokenStream, input: TokenStream) -> TokenStream {
         parse_macro_input!(args as event_handler::EventPriority).0
     };
     event_handler::expand(item, priority).into()
+}
+
+/// Register a function as a direct handler for a custom menu.
+///
+/// The function takes a borrowed
+/// [`MenuClick`](steel_plugin_sdk::menu::MenuClick) context and returns
+/// [`ClickOutcome`](steel_plugin_sdk::menu::ClickOutcome).
+#[proc_macro_attribute]
+pub fn menu_handler(_args: TokenStream, input: TokenStream) -> TokenStream {
+    let item = parse_macro_input!(input as ItemFn);
+    menu_handler::expand(item).into()
 }

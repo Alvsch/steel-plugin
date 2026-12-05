@@ -10,13 +10,18 @@ use crate::PluginError;
 use crate::PluginHandle;
 use crate::WasmtimeConfig;
 use crate::engine::WasmEngine;
-use crate::linker::PluginWorld;
-use crate::linker::event::as_wasm_event;
+use crate::linker::{
+    PluginWorld,
+    event::{WasmEvent, as_wasm_event},
+};
 use crate::plugin::{PluginRuntime, PluginState};
 
 use steel_core::plugin_api::PluginHost;
+use steel_core::plugin_api::event::inventory::InventoryClickEvent;
 use steel_plugin_core::EventKind;
 use steel_utils::locks::SyncMutex;
+
+const MENU_HANDLER_FLAG: u32 = 1 << 31;
 
 pub(crate) use state::HostState;
 
@@ -36,8 +41,8 @@ impl WasmHost {
     pub fn new(data_folder: impl Into<PathBuf>) -> Result<Self, PluginError> {
         let data_folder = data_folder.into();
         Ok(Self {
-            engine: WasmEngine::new(data_folder).map_err(PluginError::Engine)?,
-            state: Arc::new(HostState::new()),
+            engine: WasmEngine::new(data_folder.clone()).map_err(PluginError::Engine)?,
+            state: Arc::new(HostState::with_data_folder(data_folder)),
         })
     }
 
@@ -49,10 +54,11 @@ impl WasmHost {
         config: WasmtimeConfig,
         data_folder: impl Into<PathBuf>,
     ) -> Result<Self, PluginError> {
+        let data_folder = data_folder.into();
         Ok(Self {
-            engine: WasmEngine::with_config(config, data_folder.into())
+            engine: WasmEngine::with_config(config, data_folder.clone())
                 .map_err(PluginError::Engine)?,
-            state: Arc::new(HostState::new()),
+            state: Arc::new(HostState::with_data_folder(data_folder)),
         })
     }
 
@@ -97,6 +103,35 @@ impl WasmHost {
     pub fn plugin(&self, name: &str) -> Option<PluginHandle> {
         self.state.resolve_plugin(name)
     }
+
+    fn dispatch_menu_click(&self, event: &mut InventoryClickEvent) {
+        let player_id = event.player().gameprofile.id();
+        let Some((plugin, handler_id)) = self.state.menu_handler(player_id, event.container_id())
+        else {
+            return;
+        };
+
+        let mut runtime = plugin.runtime.lock();
+        let PluginRuntime { store, bindings } = &mut *runtime;
+        let lowered = match event.lower(&mut store.data_mut().resources) {
+            Ok(event) => event,
+            Err(error) => {
+                tracing::error!(plugin = %plugin.name, %error, "could not lower menu click event");
+                return;
+            }
+        };
+
+        match bindings.host_plugin_sdk_plugin_api().call_event_handler(
+            &mut *store,
+            MENU_HANDLER_FLAG | handler_id,
+            &lowered,
+        ) {
+            Ok(returned) => event.raise(returned),
+            Err(error) => {
+                tracing::error!(plugin = %plugin.name, %error, "plugin menu handler failed");
+            }
+        }
+    }
 }
 
 impl PluginHost for WasmHost {
@@ -110,5 +145,10 @@ impl PluginHost for WasmHost {
             .handler_registry
             .read()
             .dispatch_topic(kind, ev, &self.state);
+        if kind == EventKind::InventoryClick
+            && let Some(click_event) = event.downcast_mut::<InventoryClickEvent>()
+        {
+            self.dispatch_menu_click(click_event);
+        }
     }
 }

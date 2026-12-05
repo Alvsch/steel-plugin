@@ -1,6 +1,7 @@
 pub mod data;
 pub mod event;
 pub mod logging;
+pub mod menu;
 pub mod player;
 pub mod rpc;
 pub mod server;
@@ -9,6 +10,7 @@ pub mod world;
 
 use wasmtime::component::{HasSelf, Linker};
 
+pub use crate::linker::menu::{BuilderRep, MenuContainer, MenuHandlerRep, MenuPlan, SectionRep};
 use crate::{linker::host::plugin_sdk, plugin::PluginState};
 
 pub type HostLinker = Linker<PluginState>;
@@ -30,10 +32,16 @@ wasmtime::component::bindgen!({
         "host:plugin-sdk/text-component": trappable,
         "host:plugin-sdk/server": trappable,
         "host:plugin-sdk/player": trappable,
+        "host:plugin-sdk/menu": trappable,
         "host:plugin-sdk/world": trappable,
     },
     with: {
         "host:plugin-sdk/player.player": PlayerRep,
+        "host:plugin-sdk/menu.container": MenuContainer,
+        "host:plugin-sdk/menu.section": SectionRep,
+        "host:plugin-sdk/menu.menu-builder": BuilderRep,
+        "host:plugin-sdk/menu.menu": MenuPlan,
+        "host:plugin-sdk/menu.menu-handler": MenuHandlerRep,
         "host:plugin-sdk/text-component.text-component": text_components::TextComponent,
         "host:plugin-sdk/server.server": ServerRep,
         "host:plugin-sdk/world.world": WorldRep,
@@ -44,6 +52,7 @@ wasmtime::component::bindgen!({
 
 pub fn add_to_linker(linker: &mut HostLinker) -> wasmtime::Result<()> {
     plugin_sdk::logging::add_to_linker::<_, HasSelf<_>>(linker, |state| state)?;
+    plugin_sdk::menu::add_to_linker::<_, HasSelf<_>>(linker, |state| state)?;
     plugin_sdk::player::add_to_linker::<_, HasSelf<_>>(linker, |state| state)?;
     plugin_sdk::rpc::add_to_linker::<_, HasSelf<_>>(linker, |state| state)?;
     plugin_sdk::event::add_to_linker::<_, HasSelf<_>>(linker, |state| state)?;

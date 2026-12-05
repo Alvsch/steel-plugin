@@ -41,6 +41,7 @@ pub mod command {
     };
 }
 mod logging;
+pub mod menu;
 mod plugin;
 mod registration;
 pub mod rpc;
@@ -53,23 +54,27 @@ mod bindings;
 /// generated WIT bindings. This is not a plugin-author API.
 #[doc(hidden)]
 pub mod __export {
-    // Used by plugin_export!.
+    // Used by plugin_export!
     pub use crate::bindings::{export, exports};
     pub use crate::command::CommandSet;
     pub use crate::plugin::Plugin;
 
-    // Used by #[event_handler] and #[rpc_export].
+    // Used by #[event_handler] and #[rpc_export]
     pub use inventory::submit;
 
     // Used by #[event_handler].
     pub use crate::{event::Event, registration::EventHandler};
     pub use steel_plugin_core::EventKind;
 
-    // Used by #[rpc_export].
+    // Used by #[rpc_export]
     pub use crate::registration::RpcMethod;
     pub use crate::rpc::{decode_rpc_request, encode_rpc_response};
 
-    // Used by error!, warn!, info!, debug!, and trace!.
+    // Used by #[menu_handler]
+    pub use crate::menu::{ClickOutcome, MenuClick};
+    pub use crate::registration::MenuClickHandler;
+
+    // Used by error!, warn!, info!, debug!, and trace!
     pub use crate::sdk::logging::{debug, error, info, trace, warn};
 }
 
@@ -81,4 +86,4 @@ pub(crate) use crate::bindings::exports::host::plugin_sdk::plugin_api as wit;
 /// the SDK's curated modules when writing plugins.
 pub use crate::bindings::host::plugin_sdk as sdk;
 pub use plugin::Plugin;
-pub use steel_plugin_macros::{event_handler, plugin_export, rpc_export};
+pub use steel_plugin_macros::{event_handler, menu_handler, plugin_export, rpc_export};

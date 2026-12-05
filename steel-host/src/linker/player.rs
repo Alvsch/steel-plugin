@@ -1,6 +1,7 @@
 use std::str::FromStr;
 use std::sync::Arc;
 use steel_core::entity::{Entity, LivingEntity};
+use steel_core::inventory::container::Container;
 use steel_registry::sound_event::SoundEventHolder;
 use steel_utils::{Identifier, types::GameType};
 use wasmtime::component::Resource;
@@ -100,6 +101,88 @@ impl player::HostPlayer for PluginState {
         food.food_level = i32::from(value.min(20));
         food.saturation_level = food.saturation_level.min(food.food_level as f32);
         Ok(())
+    }
+
+    fn inventory_item(
+        &mut self,
+        res: Resource<player::Player>,
+        slot: u32,
+    ) -> wasmtime::Result<Result<Option<wit_data::ItemStack>, String>> {
+        let player = upgrade_player(self, &res)?;
+        let slot = usize::try_from(slot).map_err(|_| wasmtime::Error::msg("slot out of range"))?;
+        let inventory = player.inventory.lock();
+        if slot >= inventory.get_container_size() {
+            return Ok(Err("player inventory slot is out of range".to_owned()));
+        }
+        Ok(Ok(data::lower_item_stack(inventory.get_item(slot))))
+    }
+
+    fn set_inventory_item(
+        &mut self,
+        res: Resource<player::Player>,
+        slot: u32,
+        item: Option<wit_data::ItemStack>,
+    ) -> wasmtime::Result<Result<(), String>> {
+        let player = upgrade_player(self, &res)?;
+        let item = match data::raise_item_stack(item) {
+            Ok(item) => item,
+            Err(error) => return Ok(Err(error)),
+        };
+
+        let Ok(slot) = usize::try_from(slot) else {
+            return Ok(Err("player inventory slot is out of range".to_owned()));
+        };
+        {
+            let mut inventory = player.inventory.lock();
+            if slot >= inventory.get_container_size() {
+                return Ok(Err("player inventory slot is out of range".to_owned()));
+            }
+            inventory.set_item(slot, item);
+        }
+        player.broadcast_inventory_changes();
+        Ok(Ok(()))
+    }
+
+    fn ender_chest_item(
+        &mut self,
+        res: Resource<player::Player>,
+        slot: u32,
+    ) -> wasmtime::Result<Result<Option<wit_data::ItemStack>, String>> {
+        let player = upgrade_player(self, &res)?;
+        let Ok(slot) = usize::try_from(slot) else {
+            return Ok(Err("ender chest slot is out of range".to_owned()));
+        };
+        let inventory = player.ender_chest_inventory.lock();
+        if slot >= inventory.get_container_size() {
+            return Ok(Err("ender chest slot is out of range".to_owned()));
+        }
+        Ok(Ok(data::lower_item_stack(inventory.get_item(slot))))
+    }
+
+    fn set_ender_chest_item(
+        &mut self,
+        res: Resource<player::Player>,
+        slot: u32,
+        item: Option<wit_data::ItemStack>,
+    ) -> wasmtime::Result<Result<(), String>> {
+        let player = upgrade_player(self, &res)?;
+        let item = match data::raise_item_stack(item) {
+            Ok(item) => item,
+            Err(error) => return Ok(Err(error)),
+        };
+        let Ok(slot) = usize::try_from(slot) else {
+            return Ok(Err("ender chest slot is out of range".to_owned()));
+        };
+        {
+            let mut inventory = player.ender_chest_inventory.lock();
+            if slot >= inventory.get_container_size() {
+                return Ok(Err("ender chest slot is out of range".to_owned()));
+            }
+            inventory.set_item(slot, item);
+            inventory.set_changed();
+        }
+        player.broadcast_inventory_changes();
+        Ok(Ok(()))
     }
 
     fn teleport(

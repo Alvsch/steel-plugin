@@ -2,12 +2,7 @@ package host:plugin-sdk@0.3.0;
 
 interface event {
     use player.{player};
-    use data.{game-mode, identifier, rotation, uuid, vector3, block-pos};
-
-    record item-stack {
-        item: string,
-        count: s32,
-    }
+    use data.{game-mode, identifier, item-stack, rotation, uuid, vector3, block-pos};
 
     enum interaction-hand {
         main-hand,
