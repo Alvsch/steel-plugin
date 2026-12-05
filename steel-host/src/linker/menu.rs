@@ -900,6 +900,9 @@ impl menu::HostMenu for PluginState {
             return Ok(Err("player is no longer available".to_owned()));
         };
         let title = self.resources.table.get(&title)?.clone();
+        if !player.has_joined_world() {
+            return Ok(Err("client has not finished loading yet".to_string()));
+        }
         player.open_menu(title, move |context| {
             build_menu(&plan, context.container_id)
         });
