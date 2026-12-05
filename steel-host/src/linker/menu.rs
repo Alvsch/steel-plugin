@@ -148,10 +148,10 @@ fn raise_stack(stack: StoredStack) -> Result<RegistryItemStack, String> {
     }
     let mut item = RegistryItemStack::empty();
     item.set_item(&identifier);
+    item.set_count(stack.count);
     if item.item().key != identifier {
         return Err(format!("unknown item identifier: {}", stack.item));
     }
-    item.set_count(stack.count);
     Ok(item)
 }
 

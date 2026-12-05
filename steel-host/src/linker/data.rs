@@ -32,9 +32,9 @@ pub fn raise_item_stack(stack: Option<plugin_sdk::data::ItemStack>) -> Result<It
     let item = Identifier::from_str(&stack.item).map_err(ToString::to_string)?;
     let mut result = ItemStack::empty();
     result.set_item(&item);
+    result.set_count(stack.count);
     if result.item().key != item {
         return Err(format!("unknown item identifier: {item}"));
     }
-    result.set_count(stack.count);
     Ok(result)
 }
