@@ -3,7 +3,7 @@ use std::sync::{Arc, Weak};
 use steel_plugin_core::PluginMeta;
 use wasmtime_wasi::{WasiCtx, WasiCtxView, WasiView};
 
-use crate::{plugin::resource::PluginResources, state::HostState};
+use crate::{host::HostState, plugin::resource::PluginResources};
 
 /// Lifecycle state of a loaded plugin.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,7 +62,7 @@ mod tests {
     use steel_plugin_core::{PluginMeta, STEEL_API_VERSION};
     use wasmtime_wasi::WasiCtxBuilder;
 
-    use crate::state::HostState;
+    use crate::host::HostState;
 
     use super::PluginState;
 

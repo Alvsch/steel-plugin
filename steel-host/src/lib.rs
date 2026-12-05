@@ -5,7 +5,6 @@ mod error;
 mod host;
 mod linker;
 mod plugin;
-mod state;
 mod utils;
 
 pub use crate::error::{PluginContractError, PluginError};

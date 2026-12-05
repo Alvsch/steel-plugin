@@ -1,3 +1,5 @@
+mod state;
+
 use std::any::Any;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -11,11 +13,12 @@ use crate::engine::WasmEngine;
 use crate::linker::PluginWorld;
 use crate::linker::event::as_wasm_event;
 use crate::plugin::{PluginRuntime, PluginState};
-use crate::state::HostState;
 
 use steel_core::plugin_api::PluginHost;
 use steel_plugin_core::EventKind;
 use steel_utils::locks::SyncMutex;
+
+pub(crate) use state::HostState;
 
 /// Error returned when attempting to bind a second server to a plugin host.
 #[derive(Debug, thiserror::Error)]

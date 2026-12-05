@@ -1,6 +1,6 @@
 use crate::{
+    host::HostState,
     linker::event::{WasmEvent, call_handler},
-    state::HostState,
 };
 use std::collections::HashMap;
 use steel_plugin_core::EventKind;
