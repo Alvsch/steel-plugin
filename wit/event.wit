@@ -90,6 +90,10 @@ interface event {
         disconnect: option<string>,
     }
 
+    record player-loaded-event {
+        player: player,
+    }
+
     record player-leave-event {
         player: player,
     }
@@ -210,6 +214,7 @@ interface event {
     variant event {
         ping,
         player-join-event(player-join-event),
+        player-loaded-event(player-loaded-event),
         player-leave-event(player-leave-event),
         player-chat-event(player-chat-event),
         player-move-event(player-move-event),

@@ -1,6 +1,6 @@
 use steel_plugin_sdk::{
     Plugin, error,
-    event::{Click, PlayerJoinEvent},
+    event::{Click, PlayerLoadedEvent},
     event_handler,
     menu::{ClickOutcome, MenuClick},
     menu_handler,
@@ -29,7 +29,7 @@ fn open_inventory_menu(player: &steel_plugin_sdk::sdk::player::Player) -> Result
 }
 
 #[event_handler]
-fn player_joined(event: &mut PlayerJoinEvent) {
+fn player_loaded(event: &mut PlayerLoadedEvent) {
     if let Err(message) = open_inventory_menu(&event.player) {
         error!("could not open example inventory: {message}");
     }

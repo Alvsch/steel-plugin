@@ -5,7 +5,7 @@ use steel_core::{
     level_data::RespawnData,
     plugin_api::event::player::{
         PlayerChatEvent, PlayerDeathEvent, PlayerGamemodeChangeEvent, PlayerInteractEntityEvent,
-        PlayerInteractEvent, PlayerJoinEvent, PlayerLeaveEvent, PlayerMoveEvent,
+        PlayerInteractEvent, PlayerJoinEvent, PlayerLeaveEvent, PlayerLoadedEvent, PlayerMoveEvent,
         PlayerRespawnEvent, PlayerTeleportEvent,
     },
 };
@@ -321,6 +321,16 @@ impl WasmEvent for PlayerJoinEvent {
             self.disconnect = Some(TextComponent::plain(reason));
         }
     }
+}
+
+impl WasmEvent for PlayerLoadedEvent {
+    fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event> {
+        Ok(event::Event::PlayerLoadedEvent(event::PlayerLoadedEvent {
+            player: resources.table.push(Arc::downgrade(self.player()))?,
+        }))
+    }
+
+    fn raise(&mut self, _returned: event::Event) {}
 }
 
 impl WasmEvent for PlayerLeaveEvent {

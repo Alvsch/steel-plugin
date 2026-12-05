@@ -46,6 +46,7 @@ impl PluginMeta {
 #[repr(u32)]
 pub enum EventKind {
     PlayerJoin,
+    PlayerLoaded,
     PlayerLeave,
     PlayerChat,
     PlayerMove,
@@ -70,6 +71,7 @@ impl From<&str> for EventKind {
     fn from(value: &str) -> Self {
         match value {
             "PlayerJoinEvent" => Self::PlayerJoin,
+            "PlayerLoadedEvent" => Self::PlayerLoaded,
             "PlayerLeaveEvent" => Self::PlayerLeave,
             "PlayerChatEvent" => Self::PlayerChat,
             "PlayerMoveEvent" => Self::PlayerMove,
@@ -102,6 +104,7 @@ mod tests {
         fn event_name(kind: EventKind) -> &'static str {
             match kind {
                 EventKind::PlayerJoin => "PlayerJoinEvent",
+                EventKind::PlayerLoaded => "PlayerLoadedEvent",
                 EventKind::PlayerLeave => "PlayerLeaveEvent",
                 EventKind::PlayerChat => "PlayerChatEvent",
                 EventKind::PlayerMove => "PlayerMoveEvent",

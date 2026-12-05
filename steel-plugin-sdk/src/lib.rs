@@ -18,7 +18,7 @@ pub mod event {
         FillDirection, GameMode, InteractionHand, InventoryClickEvent, InventoryCloseEvent,
         InventoryOpenEvent, ItemDropEvent, ItemStack, MouseButton, PlayerChatEvent,
         PlayerDeathEvent, PlayerGamemodeChangeEvent, PlayerInteractEntityEvent,
-        PlayerInteractEvent, PlayerJoinEvent, PlayerLeaveEvent, PlayerMoveEvent,
+        PlayerInteractEvent, PlayerJoinEvent, PlayerLeaveEvent, PlayerLoadedEvent, PlayerMoveEvent,
         PlayerRespawnEvent, PlayerTeleportEvent, QuickCraft, Rotation, SwapTarget, Uuid, Vector3,
     };
 }

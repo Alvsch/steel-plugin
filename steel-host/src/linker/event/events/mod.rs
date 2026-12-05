@@ -11,7 +11,7 @@ use steel_core::plugin_api::event::{
     item::{CraftItemEvent, ItemDropEvent},
     player::{
         PlayerChatEvent, PlayerDeathEvent, PlayerGamemodeChangeEvent, PlayerInteractEntityEvent,
-        PlayerInteractEvent, PlayerJoinEvent, PlayerLeaveEvent, PlayerMoveEvent,
+        PlayerInteractEvent, PlayerJoinEvent, PlayerLeaveEvent, PlayerLoadedEvent, PlayerMoveEvent,
         PlayerRespawnEvent, PlayerTeleportEvent,
     },
 };
@@ -34,6 +34,7 @@ macro_rules! wasm_events {
 
 wasm_events! {
     EventKind::PlayerJoin => PlayerJoinEvent,
+    EventKind::PlayerLoaded => PlayerLoadedEvent,
     EventKind::PlayerLeave => PlayerLeaveEvent,
     EventKind::PlayerChat => PlayerChatEvent,
     EventKind::PlayerMove => PlayerMoveEvent,
