@@ -5,6 +5,7 @@ pub mod player;
 pub mod rpc;
 pub mod server;
 pub mod text_component;
+pub mod world;
 
 use wasmtime::component::{HasSelf, Linker};
 
@@ -15,6 +16,12 @@ pub type HostLinker = Linker<PluginState>;
 pub type PlayerRep = std::sync::Weak<steel_core::player::Player>;
 pub type ServerRep = std::sync::Weak<steel_core::server::Server>;
 pub type WorldRep = std::sync::Weak<steel_core::world::World>;
+pub type BlockStateRep = steel_utils::BlockStateId;
+
+pub struct ChunkRep {
+    pub world: WorldRep,
+    pub pos: steel_utils::ChunkPos,
+}
 
 wasmtime::component::bindgen!({
     path: "../wit",
@@ -30,6 +37,8 @@ wasmtime::component::bindgen!({
         "host:plugin-sdk/text-component.text-component": text_components::TextComponent,
         "host:plugin-sdk/server.server": ServerRep,
         "host:plugin-sdk/world.world": WorldRep,
+        "host:plugin-sdk/world.block-state": BlockStateRep,
+        "host:plugin-sdk/world.chunk": ChunkRep,
     }
 });
 
@@ -40,5 +49,6 @@ pub fn add_to_linker(linker: &mut HostLinker) -> wasmtime::Result<()> {
     plugin_sdk::event::add_to_linker::<_, HasSelf<_>>(linker, |state| state)?;
     plugin_sdk::text_component::add_to_linker::<_, HasSelf<_>>(linker, |state| state)?;
     plugin_sdk::server::add_to_linker::<_, HasSelf<_>>(linker, |state| state)?;
+    plugin_sdk::world::add_to_linker::<_, HasSelf<_>>(linker, |state| state)?;
     Ok(())
 }
