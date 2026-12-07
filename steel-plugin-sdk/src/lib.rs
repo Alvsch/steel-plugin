@@ -22,6 +22,7 @@ pub mod event {
         PlayerRespawnEvent, PlayerTeleportEvent, QuickCraft, Rotation, SwapTarget, Uuid, Vector3,
     };
 }
+pub mod block;
 pub mod command {
     //! Command definition builders and command handler registration.
 
