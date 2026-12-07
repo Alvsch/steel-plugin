@@ -104,6 +104,15 @@ impl HostBlockState for PluginState {
         Ok(Ok(self.resources.table.push(state)?))
     }
 
+    fn default_state(&mut self, this: Resource<BlockStateRep>) -> wasmtime::Result<u16> {
+        let state = *self.resources.table.get(&this)?;
+        let block = REGISTRY
+            .blocks
+            .by_state_id(state)
+            .ok_or_else(|| wasmtime::Error::msg("invalid block-state resource"))?;
+        Ok(block.default_state().0)
+    }
+
     fn block(&mut self, this: Resource<BlockStateRep>) -> wasmtime::Result<String> {
         let state = *self.resources.table.get(&this)?;
         let block = REGISTRY

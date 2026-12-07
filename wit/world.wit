@@ -34,6 +34,7 @@ interface %world {
         /// Parse "minecraft:oak_stairs[facing=north,half=top]"
         parse: static func(input: string) -> result<block-state, block-state-error>;
 
+        default-state: func() -> u16;
         block: func() -> identifier;
         is-air: func() -> bool;
         property: func(name: string) -> option<string>;
