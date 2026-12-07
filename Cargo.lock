@@ -2756,6 +2756,7 @@ name = "steel-host"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "glam",
  "rmp-serde",
  "semver",
  "serde",

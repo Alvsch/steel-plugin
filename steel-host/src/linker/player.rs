@@ -1,3 +1,4 @@
+use glam::DVec3;
 use std::str::FromStr;
 use std::sync::Arc;
 use steel_core::entity::{Entity, LivingEntity};
@@ -6,7 +7,8 @@ use steel_registry::sound_event::SoundEventHolder;
 use steel_utils::{Identifier, types::GameType};
 use wasmtime::component::Resource;
 
-use crate::linker::host::plugin_sdk::data as wit_data;
+use crate::linker::host::plugin_sdk::data::{self as wit_data, Vector3};
+use crate::linker::host::plugin_sdk::world::World;
 use crate::linker::{
     data,
     host::plugin_sdk::{player, text_component},
@@ -36,6 +38,14 @@ impl player::HostPlayer for PluginState {
     fn name(&mut self, res: Resource<player::Player>) -> wasmtime::Result<String> {
         let player = upgrade_player(self, &res)?;
         Ok(player.gameprofile.name().to_owned())
+    }
+
+    fn world(&mut self, res: Resource<player::Player>) -> wasmtime::Result<Resource<World>> {
+        let player = upgrade_player(self, &res)?;
+        self.resources
+            .table
+            .push(Arc::downgrade(&player.get_world()))
+            .map_err(Into::into)
     }
 
     fn location(&mut self, res: Resource<player::Player>) -> wasmtime::Result<wit_data::Location> {
@@ -265,6 +275,40 @@ impl player::HostPlayer for PluginState {
         Ok(())
     }
 
+    fn play_sound_at(
+        &mut self,
+        res: Resource<player::Player>,
+        sound: String,
+        position: Vector3,
+        volume: f32,
+        pitch: f32,
+    ) -> wasmtime::Result<()> {
+        let player = upgrade_player(self, &res)?;
+        if !volume.is_finite() || volume < 0.0 || !pitch.is_finite() || pitch < 0.0 {
+            return Err(wasmtime::Error::msg(
+                "sound volume and pitch must be finite and non-negative",
+            ));
+        }
+        let sound_id =
+            Identifier::from_str(&sound).map_err(|error| wasmtime::Error::msg(error.to_owned()))?;
+
+        let world = player.get_world();
+        let sound = SoundEventHolder::Direct {
+            sound_id,
+            fixed_range: None,
+        };
+        world.play_sound_to_players(
+            &sound,
+            steel_protocol::packets::game::SoundSource::Master,
+            raise_pos(position),
+            volume,
+            pitch,
+            0.0,
+            std::slice::from_ref(&player),
+        );
+        Ok(())
+    }
+
     fn drop(&mut self, res: Resource<player::Player>) -> wasmtime::Result<()> {
         if res.owned() {
             self.resources.table.delete(res)?;
@@ -280,6 +324,10 @@ const fn lower_game_mode(mode: GameType) -> wit_data::GameMode {
         GameType::Adventure => wit_data::GameMode::Adventure,
         GameType::Spectator => wit_data::GameMode::Spectator,
     }
+}
+
+const fn raise_pos(pos: wit_data::Vector3) -> DVec3 {
+    DVec3::new(pos.x, pos.y, pos.z)
 }
 
 const fn raise_game_mode(mode: wit_data::GameMode) -> GameType {

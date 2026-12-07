@@ -1,14 +1,17 @@
 package host:plugin-sdk@0.3.0;
 
 interface player {
-    use data.{game-mode, item-stack, location, uuid};
+    use data.{game-mode, item-stack, location, uuid, vector3};
     use text-component.{text-component};
+    use %world.{%world};
 
     resource player {
         uuid: func() -> uuid;
         name: func() -> string;
 
+        %world: func() -> %world;
         location: func() -> location;
+
         gamemode: func() -> game-mode;
         set-gamemode: func(mode: game-mode);
         health: func() -> f32;
@@ -24,6 +27,8 @@ interface player {
         teleport: func(to: location);
         send-message: func(text: text-component);
         kick: func(reason: text-component);
+
         play-sound: func(sound: string, volume: f32, pitch: f32);
+        play-sound-at: func(sound: string, at: vector3, volume: f32, pitch: f32);
     }
 }
