@@ -40,10 +40,10 @@ steel-plugin-sdk = { path = "steel-plugin-sdk" }
 steel-plugin-macros = { path = "steel-plugin-macros" }
 steel-plugin-core = { path = "steel-plugin-core" }
 
-steel-core = { git = "https://github.com/Alvsch/SteelMC", rev = "5f336368e51448d32918f3c7d6c830abb6cb59f2" }
-steel-protocol = { git = "https://github.com/Alvsch/SteelMC", rev = "5f336368e51448d32918f3c7d6c830abb6cb59f2" }
-steel-registry = { git = "https://github.com/Alvsch/SteelMC", rev = "5f336368e51448d32918f3c7d6c830abb6cb59f2" }
-steel-utils = { git = "https://github.com/Alvsch/SteelMC", rev = "5f336368e51448d32918f3c7d6c830abb6cb59f2" }
+steel-core = { git = "https://github.com/Alvsch/SteelMC", rev = "23448f9bfce24bc62469cec53e4e3b7192d56d25" }
+steel-protocol = { git = "https://github.com/Alvsch/SteelMC", rev = "23448f9bfce24bc62469cec53e4e3b7192d56d25" }
+steel-registry = { git = "https://github.com/Alvsch/SteelMC", rev = "23448f9bfce24bc62469cec53e4e3b7192d56d25" }
+steel-utils = { git = "https://github.com/Alvsch/SteelMC", rev = "23448f9bfce24bc62469cec53e4e3b7192d56d25" }
 text_components = {
     git = "https://github.com/Steel-Foundation/TextComponents.git",
     rev = "04d60d0d9c65ab1cb05154105e184d5904e8990b",
@@ -53,6 +53,7 @@ text_components = {
         "serde",
     ]
 }
+simdnbt = "0.10.0"
 
 tokio = { version = "1.54.1", features = ["macros", "rt", "rt-multi-thread", "fs"] }
 

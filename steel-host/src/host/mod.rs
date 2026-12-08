@@ -10,10 +10,7 @@ use crate::PluginError;
 use crate::PluginHandle;
 use crate::WasmtimeConfig;
 use crate::engine::WasmEngine;
-use crate::linker::{
-    PluginWorld,
-    event::{WasmEvent, as_wasm_event},
-};
+use crate::linker::{PluginWorld, event::as_wasm_event};
 use crate::plugin::{PluginRuntime, PluginState};
 
 use steel_core::plugin_api::PluginHost;
@@ -84,6 +81,7 @@ impl WasmHost {
             &self.engine.engine,
             PluginState::new(Arc::downgrade(&self.state), wasi, discovered.meta),
         );
+
         let bindings = PluginWorld::instantiate(&mut store, &plugin, &self.engine.linker)
             .map_err(PluginError::InvalidModule)?;
 
@@ -105,32 +103,32 @@ impl WasmHost {
     }
 
     fn dispatch_menu_click(&self, event: &mut InventoryClickEvent) {
-        let player_id = event.player().gameprofile.id();
-        let Some((plugin, handler_id)) = self.state.menu_handler(player_id, event.container_id())
-        else {
-            return;
-        };
+        // let player_id = event.player().gameprofile.id();
 
-        let mut runtime = plugin.runtime.lock();
-        let PluginRuntime { store, bindings } = &mut *runtime;
-        let lowered = match event.lower(&mut store.data_mut().resources) {
-            Ok(event) => event,
-            Err(error) => {
-                tracing::error!(plugin = %plugin.name, %error, "could not lower menu click event");
-                return;
-            }
-        };
+        // let mut runtime = plugin.runtime.lock();
+        // let PluginRuntime { store, bindings } = &mut *runtime;
+        // let lowered = match event.lower(&mut store.data_mut().resources) {
+        //     Ok(event) => event,
+        //     Err(error) => {
+        //         tracing::error!(plugin = %plugin.name, %error, "could not lower menu click event");
+        //         return;
+        //     }
+        // };
 
-        match bindings.host_plugin_sdk_plugin_api().call_event_handler(
-            &mut *store,
-            MENU_HANDLER_FLAG | handler_id,
-            &lowered,
-        ) {
-            Ok(returned) => event.raise(returned),
-            Err(error) => {
-                tracing::error!(plugin = %plugin.name, %error, "plugin menu handler failed");
-            }
-        }
+        // match bindings.host_plugin_sdk_plugin_api().call_event_handler(
+        //     &mut *store,
+        //     MENU_HANDLER_FLAG | handler_id,
+        //     &lowered,
+        // ) {
+        //     Ok(returned) => {
+        //         if let Err(error) = event.raise(&mut store.data_mut().resources, returned) {
+        //             tracing::error!(plugin = %plugin.name, %error, "event raising failed");
+        //         }
+        //     }
+        //     Err(error) => {
+        //         tracing::error!(plugin = %plugin.name, %error, "plugin menu handler failed");
+        //     }
+        // }
     }
 }
 

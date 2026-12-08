@@ -15,7 +15,11 @@ pub(crate) use handler::{HandlerFn, HandlerRegistry};
 
 pub(crate) trait WasmEvent: PluginEvent {
     fn lower(&self, resources: &mut PluginResources) -> wasmtime::Result<event::Event>;
-    fn raise(&mut self, returned: event::Event);
+    fn raise(
+        &mut self,
+        resources: &mut PluginResources,
+        returned: event::Event,
+    ) -> wasmtime::Result<()>;
 }
 
 impl event::Host for PluginState {
@@ -46,7 +50,7 @@ fn call_handler(
         bindings
             .host_plugin_sdk_plugin_api()
             .call_event_handler(&mut *store, handler, &arg1)?;
-    event.raise(returned);
+    event.raise(&mut store.data_mut().resources, returned)?;
 
     Ok(())
 }

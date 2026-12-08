@@ -4,11 +4,6 @@ interface data {
     /// Namespaced key, e.g. "minecraft:overworld"
     type identifier = string;
 
-    record item-stack {
-        item: identifier,
-        count: s32,
-    }
-
     enum game-mode {
         survival,
         creative,

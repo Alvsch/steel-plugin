@@ -1,0 +1,16 @@
+package host:plugin-sdk@0.3.0;
+
+interface item {
+    use data.{identifier};
+
+    resource data-component-patch {
+        new: static func() -> data-component-patch;
+    }
+
+    record item-stack {
+        item: identifier,
+        count: s32,
+        patch: data-component-patch,
+    }
+
+}

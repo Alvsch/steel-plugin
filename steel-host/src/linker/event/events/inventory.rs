@@ -3,6 +3,7 @@ use std::sync::Arc;
 use steel_core::{
     inventory::{
         click::{Click, DragKind, MouseButton, QuickCraft, SwapTarget},
+        lock::ContainerLockGuard,
         menu::FillDirection,
     },
     plugin_api::event::inventory::{InventoryClickEvent, InventoryCloseEvent, InventoryOpenEvent},
@@ -10,10 +11,8 @@ use steel_core::{
 
 use crate::{
     linker::{
-        event::WasmEvent,
-        host::plugin_sdk::event::{self},
-    },
-    plugin::PluginResources,
+        MenuView, event::WasmEvent, host::plugin_sdk::event::{self},
+    }, plugin::PluginResources,
 };
 
 const fn lower_mouse_button(button: MouseButton) -> event::MouseButton {
@@ -141,19 +140,26 @@ impl WasmEvent for InventoryClickEvent {
         Ok(event::Event::InventoryClickEvent(
             event::InventoryClickEvent {
                 player: resources.table.push(Arc::downgrade(self.player()))?,
-                container_id: self.container_id(),
+                menu: resources.table.push(MenuView {
+
+                })?,
                 click: lower_click(self.click),
                 cancelled: self.cancelled,
             },
         ))
     }
 
-    fn raise(&mut self, returned: event::Event) {
+    fn raise(
+        &mut self,
+        _resources: &mut PluginResources,
+        returned: event::Event,
+    ) -> wasmtime::Result<()> {
         let event::Event::InventoryClickEvent(returned) = returned else {
-            return;
+            return Ok(());
         };
         self.click = raise_click(returned.click);
         self.cancelled = returned.cancelled;
+        Ok(())
     }
 }
 
@@ -162,17 +168,22 @@ impl WasmEvent for InventoryOpenEvent {
         Ok(event::Event::InventoryOpenEvent(
             event::InventoryOpenEvent {
                 player: resources.table.push(Arc::downgrade(self.player()))?,
-                container_id: self.container_id(),
+                container: ,
                 cancelled: self.cancelled,
             },
         ))
     }
 
-    fn raise(&mut self, returned: event::Event) {
+    fn raise(
+        &mut self,
+        _resources: &mut PluginResources,
+        returned: event::Event,
+    ) -> wasmtime::Result<()> {
         let event::Event::InventoryOpenEvent(returned) = returned else {
-            return;
+            return Ok(());
         };
         self.cancelled = returned.cancelled;
+        Ok(())
     }
 }
 
@@ -181,12 +192,18 @@ impl WasmEvent for InventoryCloseEvent {
         Ok(event::Event::InventoryCloseEvent(
             event::InventoryCloseEvent {
                 player: resources.table.push(Arc::downgrade(self.player()))?,
-                container_id: self.container_id(),
+                container: self.containers,
             },
         ))
     }
 
-    fn raise(&mut self, _returned: event::Event) {}
+    fn raise(
+        &mut self,
+        _resources: &mut PluginResources,
+        _returned: event::Event,
+    ) -> wasmtime::Result<()> {
+        Ok(())
+    }
 }
 
 #[cfg(test)]

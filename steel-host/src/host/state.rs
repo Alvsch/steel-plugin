@@ -81,20 +81,6 @@ impl HostState {
         Some((plugin, handler_id))
     }
 
-    pub(crate) fn menu_slot(
-        &self,
-        player_id: uuid::Uuid,
-        container_id: u8,
-        slot: usize,
-    ) -> Option<MenuSlotBinding> {
-        self.menus
-            .read()
-            .get(&(player_id, container_id))?
-            .slots
-            .get(slot)?
-            .clone()
-    }
-
     pub(crate) fn has_menu(&self, player_id: uuid::Uuid, container_id: u8) -> bool {
         self.menus.read().contains_key(&(player_id, container_id))
     }

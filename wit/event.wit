@@ -2,7 +2,9 @@ package host:plugin-sdk@0.3.0;
 
 interface event {
     use player.{player};
-    use data.{game-mode, identifier, item-stack, rotation, uuid, vector3, block-pos};
+    use data.{game-mode, identifier, rotation, uuid, vector3, block-pos};
+    use item.{item-stack};
+    use menu.{menu-view};
 
     enum interaction-hand {
         main-hand,
@@ -182,20 +184,20 @@ interface event {
 
     record inventory-click-event {
         player: player,
-        container-id: u8,
+        menu: menu-view,
         click: click,
         cancelled: bool,
     }
 
     record inventory-open-event {
         player: player,
-        container-id: u8,
+        menu: menu-view,
         cancelled: bool,
     }
 
     record inventory-close-event {
         player: player,
-        container-id: u8,
+        menu: menu-view,
     }
 
     record item-drop-event {

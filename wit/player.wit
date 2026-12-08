@@ -1,9 +1,11 @@
 package host:plugin-sdk@0.3.0;
 
 interface player {
-    use data.{game-mode, item-stack, location, uuid, vector3};
+    use data.{game-mode, location, uuid, vector3};
     use text-component.{text-component};
     use %world.{%world};
+    use item.{item-stack};
+    use container.{container};
 
     resource player {
         uuid: func() -> uuid;
@@ -19,10 +21,8 @@ interface player {
         food-level: func() -> u8;
         set-food-level: func(value: u8);
 
-        inventory-item: func(slot: u32) -> result<option<item-stack>, string>;
-        set-inventory-item: func(slot: u32, item: option<item-stack>) -> result<_, string>;
-        ender-chest-item: func(slot: u32) -> result<option<item-stack>, string>;
-        set-ender-chest-item: func(slot: u32, item: option<item-stack>) -> result<_, string>;
+        inventory: func() -> container;
+        ender-chest: func() -> container;
 
         teleport: func(to: location);
         send-message: func(text: text-component);

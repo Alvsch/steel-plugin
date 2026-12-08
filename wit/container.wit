@@ -1,0 +1,26 @@
+package host:plugin-sdk@0.3.0;
+
+interface container {
+    use item.{item-stack};
+
+    resource container {
+        /// Creates a SimpleContainer-style backing inventory. If `storage-key` is
+        /// set, the host persists its contents in this plugin's storage namespace.
+        new: static func(size: u32, storage-key: option<string>) -> result<container, string>;
+
+        get-container-size: func() -> u32;
+        is-empty: func() -> bool;
+
+        get-item: func(slot: u32) -> item-stack;
+        contains-stack: func(search-stack: item-stack) -> bool;
+
+        set-item: func(slot: u32, item: item-stack);
+        remove-item: func(slot: u32, count: u32) -> item-stack;
+        remove-item-no-update: func(slot: u32) -> item-stack;
+
+        get-max-stack-size: func() -> s32;
+        get-max-stack-for-item: func(stack: item-stack) -> s32;
+
+        add: func(stack: item-stack) -> option<item-stack>;
+    }
+}

@@ -1,6 +1,10 @@
-use crate::linker::host::plugin_sdk;
+use crate::{
+    linker::host::plugin_sdk::{self, item},
+    plugin::PluginResources,
+};
 use std::str::FromStr;
-use steel_core::inventory::prelude::ItemStack;
+use steel_core::inventory::prelude::ItemStack as RegistryItemStack;
+use steel_registry::{REGISTRY, RegistryExt};
 use steel_utils::Identifier;
 
 pub const fn raise_uuid(uuid: plugin_sdk::data::Uuid) -> uuid::Uuid {
@@ -12,29 +16,37 @@ pub const fn lower_uuid(uuid: uuid::Uuid) -> plugin_sdk::data::Uuid {
     plugin_sdk::data::Uuid { hi, lo }
 }
 
-pub fn lower_item_stack(stack: &ItemStack) -> Option<plugin_sdk::data::ItemStack> {
-    // TODO: include component data
-    (!stack.is_empty()).then(|| plugin_sdk::data::ItemStack {
+pub fn lower_item_stack(
+    resources: &mut PluginResources,
+    stack: &RegistryItemStack,
+) -> wasmtime::Result<item::ItemStack> {
+    Ok(item::ItemStack {
         item: stack.item().key.to_string(),
         count: stack.count(),
+        patch: resources.table.push(stack.patch().clone())?,
     })
 }
 
-pub fn raise_item_stack(stack: Option<plugin_sdk::data::ItemStack>) -> Result<ItemStack, String> {
-    // TODO: include component data
-    let Some(stack) = stack else {
-        return Ok(ItemStack::empty());
-    };
+pub fn raise_item_stack(
+    resources: &mut PluginResources,
+    stack: item::ItemStack,
+) -> wasmtime::Result<RegistryItemStack> {
     if stack.count <= 0 {
-        return Err("item count must be positive".to_owned());
+        return Err(wasmtime::Error::msg("item count must be positive"));
     }
 
-    let item = Identifier::from_str(&stack.item).map_err(ToString::to_string)?;
-    let mut result = ItemStack::empty();
-    result.set_item(&item);
-    result.set_count(stack.count);
-    if result.item().key != item {
-        return Err(format!("unknown item identifier: {item}"));
-    }
-    Ok(result)
+    let item = Identifier::from_str(&stack.item).map_err(wasmtime::Error::msg)?;
+    let Some(item) = REGISTRY.items.by_key(&item) else {
+        return Err(wasmtime::Error::msg(format!(
+            "unknown item identifier: {item}"
+        )));
+    };
+
+    let patch = resources.table.delete(stack.patch).expect("corrupt patch");
+
+    Ok(RegistryItemStack::with_count_and_patch(
+        item,
+        stack.count,
+        patch,
+    ))
 }

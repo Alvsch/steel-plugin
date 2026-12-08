@@ -77,7 +77,7 @@ impl<T: Plugin> wit::Guest for T {
             };
             let menu_click = MenuClick {
                 player: &click.player,
-                container_id: click.container_id,
+                menu: &click.container,
                 click: &click.click,
             };
             if menu::dispatch(handler_id, &menu_click) == ClickOutcome::Consume {

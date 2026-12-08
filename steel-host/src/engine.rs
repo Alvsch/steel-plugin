@@ -5,13 +5,13 @@ use std::{
 
 use wasmtime::{
     Cache, CacheConfig, Config, Engine,
-    component::{Component, Linker},
+    component::{Component, HasSelf, Linker},
 };
 use wasmtime_wasi::{FsPerms, WasiCtx, WasiCtxBuilder, p2};
 
 use crate::{
     error::PluginError,
-    linker::{self, HostLinker},
+    linker::{HostLinker, PluginWorld},
 };
 
 pub struct WasmEngine {
@@ -30,7 +30,7 @@ impl WasmEngine {
         let engine = Engine::new(&config)?;
         let mut linker = Linker::new(&engine);
         p2::add_to_linker_sync(&mut linker)?;
-        linker::add_to_linker(&mut linker)?;
+        PluginWorld::add_to_linker::<_, HasSelf<_>>(&mut linker, |state| state)?;
         Ok(Self {
             engine,
             linker,

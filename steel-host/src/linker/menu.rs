@@ -1,197 +1,43 @@
 use std::{
     collections::{HashMap, HashSet},
-    fs,
     ops::Range,
-    path::{Path, PathBuf},
-    str::FromStr,
     sync::{
         Arc, Weak,
         atomic::{AtomicU8, Ordering},
     },
 };
 
-use serde::{Deserialize, Serialize};
 use steel_core::{
     inventory::{
-        container::Container,
+        lock::{ContainerId, ContainerLockGuard, ContainerRef},
         menu::{FillDirection, Menu, MenuBuilder, MenuKind, SectionKind},
     },
     player::{Player, player_inventory::PlayerInventory},
 };
-use steel_registry::{item_stack::ItemStack as RegistryItemStack, vanilla_menu_types};
-use steel_utils::{
-    DowncastType, DowncastTypeKey,
-    locks::{Shared, SyncMutex},
-};
+use steel_registry::vanilla_menu_types;
+use steel_utils::{DowncastType, DowncastTypeKey, locks::Shared};
 use wasmtime::component::Resource;
 
 use crate::{
     host::HostState,
-    linker::{data, host::plugin_sdk::menu},
+    linker::{
+        container::with_container,
+        data::{lower_item_stack, raise_item_stack},
+        host::plugin_sdk::{container, menu},
+    },
     plugin::PluginState,
 };
 
-pub type MenuContainer = Shared<PluginContainer>;
-
 #[derive(Clone)]
 pub(crate) struct MenuSlotBinding {
-    pub(crate) container: MenuContainer,
+    pub(crate) container: ContainerRef,
     pub(crate) slot: usize,
-}
-
-#[derive(Serialize, Deserialize)]
-struct StoredStack {
-    item: String,
-    count: i32,
-}
-
-pub struct PluginContainer {
-    id: u64,
-    items: Vec<RegistryItemStack>,
-    persistence: Option<PathBuf>,
-    persistence_error: Option<String>,
-}
-
-// SAFETY: This key is unique to plugin-owned menu containers.
-unsafe impl DowncastType for PluginContainer {
-    const TYPE_KEY: DowncastTypeKey = DowncastTypeKey::new("steel:plugin/menu_container");
-}
-
-impl PluginContainer {
-    fn new(size: usize, persistence: Option<PathBuf>) -> Result<Self, String> {
-        static NEXT_CONTAINER_ID: std::sync::atomic::AtomicU64 =
-            std::sync::atomic::AtomicU64::new(1);
-        let items = if let Some(path) = &persistence {
-            match fs::read(path) {
-                Ok(bytes) => {
-                    let stored: Vec<Option<StoredStack>> = serde_json::from_slice(&bytes)
-                        .map_err(|error| format!("invalid persistent inventory: {error}"))?;
-                    if stored.len() != size {
-                        return Err(format!(
-                            "persistent inventory has {} slots; expected {size}",
-                            stored.len()
-                        ));
-                    }
-                    stored
-                        .into_iter()
-                        .map(|stack| {
-                            stack.map_or_else(|| Ok(RegistryItemStack::empty()), raise_stack)
-                        })
-                        .collect::<Result<Vec<_>, _>>()?
-                }
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                    vec![RegistryItemStack::empty(); size]
-                }
-                Err(error) => return Err(format!("could not read persistent inventory: {error}")),
-            }
-        } else {
-            vec![RegistryItemStack::empty(); size]
-        };
-        Ok(Self {
-            id: NEXT_CONTAINER_ID.fetch_add(1, Ordering::Relaxed),
-            items,
-            persistence,
-            persistence_error: None,
-        })
-    }
-
-    fn persist(&mut self) {
-        let Some(path) = self.persistence.as_ref() else {
-            return;
-        };
-        let stored = self
-            .items
-            .iter()
-            .map(|stack| {
-                (!stack.is_empty()).then(|| StoredStack {
-                    item: stack.item().key.to_string(),
-                    count: stack.count(),
-                })
-            })
-            .collect::<Vec<_>>();
-        let result = serde_json::to_vec(&stored)
-            .map_err(|error| error.to_string())
-            .and_then(|bytes| atomic_write(path, &bytes).map_err(|error| error.to_string()));
-        match result {
-            Ok(()) => self.persistence_error = None,
-            Err(error) => {
-                self.persistence_error = Some(error.clone());
-                tracing::error!(path = %path.display(), %error, "could not save plugin inventory");
-            }
-        }
-    }
-
-    const fn take_persistence_error(&mut self) -> Option<String> {
-        self.persistence_error.take()
-    }
-}
-
-impl Container for PluginContainer {
-    fn items(&self) -> &[RegistryItemStack] {
-        &self.items
-    }
-
-    fn items_mut(&mut self) -> &mut [RegistryItemStack] {
-        &mut self.items
-    }
-
-    fn set_changed(&mut self) {
-        self.persist();
-    }
-}
-
-fn raise_stack(stack: StoredStack) -> Result<RegistryItemStack, String> {
-    let identifier = steel_utils::Identifier::from_str(&stack.item)
-        .map_err(|error| format!("invalid item identifier: {error}"))?;
-    if stack.count <= 0 {
-        return Err("persistent item count must be positive".to_owned());
-    }
-    let mut item = RegistryItemStack::empty();
-    item.set_item(&identifier);
-    item.set_count(stack.count);
-    if item.item().key != identifier {
-        return Err(format!("unknown item identifier: {}", stack.item));
-    }
-    Ok(item)
-}
-
-fn atomic_write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    let temporary = path.with_extension("tmp");
-    fs::write(&temporary, bytes)?;
-    fs::rename(temporary, path)
-}
-
-fn persistence_path(state: &PluginState, key: &str) -> Result<PathBuf, String> {
-    if key.is_empty()
-        || key.len() > 128
-        || !key
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b':'))
-    {
-        return Err(
-            "storage key must be 1–128 ASCII letters, digits, '.', '_', '-' or ':'".to_owned(),
-        );
-    }
-    let host = state
-        .host_state()
-        .ok_or_else(|| "plugin host is unavailable".to_owned())?;
-    let directory = host
-        .plugin_data_folder(&state.meta.name)
-        .join("inventories");
-    fs::create_dir_all(&directory)
-        .map_err(|error| format!("could not create inventory storage: {error}"))?;
-    let encoded = key.bytes().fold(String::new(), |mut acc, byte| {
-        use std::fmt::Write;
-        let _ = write!(acc, "{byte:02x}");
-        acc
-    });
-    Ok(directory.join(format!("{encoded}.json")))
 }
 
 #[derive(Clone)]
 enum BuildOp {
     Container {
-        container: MenuContainer,
+        container: ContainerRef,
         start: usize,
         count: usize,
         kind: SectionKind,
@@ -225,7 +71,7 @@ pub struct BuilderRep {
     rows: usize,
     operations: Vec<BuildOp>,
     sections: Vec<SectionRep>,
-    container_offsets: HashMap<u64, usize>,
+    container_offsets: HashMap<ContainerId, usize>,
     routes: Vec<RouteRep>,
     handler_id: Option<u32>,
     override_player_slots: bool,
@@ -313,14 +159,13 @@ fn section_kind(kind: menu::SectionKind) -> SectionKind {
 
 fn add_container_section(
     builder: &mut BuilderRep,
-    container: MenuContainer,
+    container: ContainerRef,
     count: usize,
     kind: SectionKind,
 ) -> Result<SectionRep, String> {
-    let container_guard = container.lock();
-    let container_size = container_guard.get_container_size();
-    let container_id = container_guard.id;
-    drop(container_guard);
+    let container_size =
+        with_container(&container, |c| c.get_container_size()).map_err(|err| err.to_string())?;
+    let container_id = container.container_id();
     let start = *builder.container_offsets.get(&container_id).unwrap_or(&0);
     let Some(end) = start.checked_add(count) else {
         return Err("section size exceeds the container's slot range".to_owned());
@@ -341,7 +186,7 @@ fn add_container_section(
         start: builder.slot_count,
         len: count,
         binding: Some(MenuSlotBinding {
-            container: Arc::clone(&container),
+            container: container.clone(),
             slot: start,
         }),
     };
@@ -460,7 +305,7 @@ fn build_menu(plan: &MenuPlan, container_id: u8) -> Menu {
                 count,
                 kind,
             } => built_sections.push(builder.section_at(
-                Arc::clone(container),
+                container.clone(),
                 *start..(*start + *count),
                 kind.clone(),
             )),
@@ -503,48 +348,70 @@ fn build_menu(plan: &MenuPlan, container_id: u8) -> Menu {
 }
 
 impl menu::Host for PluginState {
-    fn new_container(
-        &mut self,
-        size: u32,
-        storage_key: Option<String>,
-    ) -> wasmtime::Result<Result<Resource<MenuContainer>, String>> {
-        let Ok(size) = usize::try_from(size) else {
-            return Ok(Err("container size is too large".to_owned()));
-        };
-        if size == 0 || size > 1_024 {
-            return Ok(Err("container size must be between 1 and 1024".to_owned()));
-        }
+    fn register_menu_handler(&mut self, handler_id: u32) -> wasmtime::Result<()> {
+        self.registered_menu_handlers.insert(handler_id);
+        Ok(())
+    }
+}
 
-        let container = if let Some(key) = storage_key {
-            let path = match persistence_path(self, &key) {
-                Ok(path) => path,
-                Err(error) => return Ok(Err(error)),
-            };
-            if let Some(existing) = self.persistent_container(&key) {
-                let existing_size = existing.lock().get_container_size();
-                if existing_size != size {
-                    return Ok(Err(format!(
-                        "persistent inventory has {existing_size} slots; requested {size}"
-                    )));
-                }
-                existing
-            } else {
-                let container = match PluginContainer::new(size, Some(path)) {
-                    Ok(container) => Arc::new(SyncMutex::new(container)),
-                    Err(error) => return Ok(Err(error)),
-                };
-                self.remember_persistent_container(key, &container);
-                container
-            }
-        } else {
-            Arc::new(SyncMutex::new(
-                PluginContainer::new(size, None).map_err(wasmtime::Error::msg)?,
-            ))
-        };
-        Ok(Ok(self.resources.table.push(container)?))
+impl menu::HostMenuView for PluginState {
+    fn size(&mut self, this: Resource<menu::MenuView>) -> wasmtime::Result<u32> {
+        let view = self.resources.table.get(&this)?;
+        Ok(view.menu.behavior().slots().len() as u32)
     }
 
-    fn new_menu_handler(
+    fn get_item(
+        &mut self,
+        this: Resource<menu::MenuView>,
+        slot: u32,
+    ) -> wasmtime::Result<menu::ItemStack> {
+        let view = self.resources.table.get(&this)?;
+        let guard = ContainerLockGuard::lock_all(&view.container_ref)?;
+        let item = view
+            .menu
+            .behavior()
+            .slots()
+            .get(slot as usize)
+            .ok_or_else(|| wasmtime::Error::msg("slot out of bounds"))?
+            .get_item(&guard);
+        lower_item_stack(&mut self.resources, item)
+    }
+
+    fn set_item(
+        &mut self,
+        this: Resource<menu::MenuView>,
+        slot: u32,
+        stack: menu::ItemStack,
+    ) -> wasmtime::Result<bool> {
+        let stack = raise_item_stack(&mut self.resources, stack)?;
+        let view = self.resources.table.get(&this)?;
+        let mut guard = ContainerLockGuard::lock_all(&view.container_ref)?;
+        let Some(s) = view.menu.behavior().slots().get(slot as usize) else {
+            return Ok(false);
+        };
+        s.set_item(&mut guard, stack);
+        Ok(true)
+    }
+
+    fn drop(&mut self, rep: Resource<menu::MenuView>) -> wasmtime::Result<()> {
+        if rep.owned() {
+            self.resources.table.delete(rep)?;
+        }
+        Ok(())
+    }
+}
+
+impl menu::HostSection for PluginState {
+    fn drop(&mut self, section: Resource<SectionRep>) -> wasmtime::Result<()> {
+        if section.owned() {
+            self.resources.table.delete(section)?;
+        }
+        Ok(())
+    }
+}
+
+impl menu::HostMenuHandler for PluginState {
+    fn new(
         &mut self,
         handler_id: u32,
     ) -> wasmtime::Result<Result<Resource<MenuHandlerRep>, String>> {
@@ -559,78 +426,18 @@ impl menu::Host for PluginState {
             .push(MenuHandlerRep { id: handler_id })?))
     }
 
-    fn register_menu_handler(&mut self, handler_id: u32) -> wasmtime::Result<()> {
-        self.registered_menu_handlers.insert(handler_id);
+    fn drop(&mut self, handler: Resource<MenuHandlerRep>) -> wasmtime::Result<()> {
+        if handler.owned() {
+            self.resources.table.delete(handler)?;
+        }
         Ok(())
     }
+}
 
-    fn get_slot(
+impl menu::HostMenuBuilder for PluginState {
+    fn new(
         &mut self,
-        player: Resource<crate::linker::PlayerRep>,
-        container_id: u8,
-        slot: u32,
-    ) -> wasmtime::Result<Result<Option<crate::linker::host::plugin_sdk::data::ItemStack>, String>>
-    {
-        let Some(player) = self.resources.table.get(&player)?.upgrade() else {
-            return Ok(Err("player is no longer available".to_owned()));
-        };
-        let Ok(slot) = usize::try_from(slot) else {
-            return Ok(Err("menu slot is out of range".to_owned()));
-        };
-        let Some(host) = self.host_state() else {
-            return Ok(Err("plugin host is unavailable".to_owned()));
-        };
-        let Some(binding) = host.menu_slot(player.gameprofile.id(), container_id, slot) else {
-            return Ok(Err("menu slot has no plugin container backing".to_owned()));
-        };
-        let container = binding.container.lock();
-        if binding.slot >= container.get_container_size() {
-            return Ok(Err("menu slot backing index is out of range".to_owned()));
-        }
-        Ok(Ok(data::lower_item_stack(container.get_item(binding.slot))))
-    }
-
-    fn set_slot(
-        &mut self,
-        player: Resource<crate::linker::PlayerRep>,
-        container_id: u8,
-        slot: u32,
-        item: Option<crate::linker::host::plugin_sdk::data::ItemStack>,
-    ) -> wasmtime::Result<Result<(), String>> {
-        let Some(player) = self.resources.table.get(&player)?.upgrade() else {
-            return Ok(Err("player is no longer available".to_owned()));
-        };
-        let item = match data::raise_item_stack(item) {
-            Ok(item) => item,
-            Err(error) => return Ok(Err(error)),
-        };
-        let Ok(slot) = usize::try_from(slot) else {
-            return Ok(Err("menu slot is out of range".to_owned()));
-        };
-        let Some(host) = self.host_state() else {
-            return Ok(Err("plugin host is unavailable".to_owned()));
-        };
-        let Some(binding) = host.menu_slot(player.gameprofile.id(), container_id, slot) else {
-            return Ok(Err("menu slot has no plugin container backing".to_owned()));
-        };
-        let persistence_error = {
-            let mut container = binding.container.lock();
-            if binding.slot >= container.get_container_size() {
-                return Ok(Err("menu slot backing index is out of range".to_owned()));
-            }
-            container.set_item(binding.slot, item);
-            container.set_changed();
-            container.take_persistence_error()
-        };
-        if let Some(error) = persistence_error {
-            return Ok(Err(format!("could not persist menu item: {error}")));
-        }
-        Ok(Ok(()))
-    }
-
-    fn new_menu_builder(
-        &mut self,
-        player: Resource<crate::linker::PlayerRep>,
+        player: Resource<menu::Player>,
         rows: u8,
     ) -> wasmtime::Result<Result<Resource<BuilderRep>, String>> {
         if !(1..=6).contains(&rows) {
@@ -657,96 +464,15 @@ impl menu::Host for PluginState {
         };
         Ok(Ok(self.resources.table.push(builder)?))
     }
-}
 
-impl menu::HostContainer for PluginState {
-    fn size(&mut self, container: Resource<MenuContainer>) -> wasmtime::Result<u32> {
-        let container = self.resources.table.get(&container)?;
-        u32::try_from(container.lock().get_container_size())
-            .map_err(|_| wasmtime::Error::msg("container size exceeds the WIT u32 range"))
-    }
-
-    fn get(
-        &mut self,
-        container: Resource<MenuContainer>,
-        slot: u32,
-    ) -> wasmtime::Result<Result<Option<crate::linker::host::plugin_sdk::data::ItemStack>, String>>
-    {
-        let Ok(slot) = usize::try_from(slot) else {
-            return Ok(Err("container slot is out of range".to_owned()));
-        };
-        let container = self.resources.table.get(&container)?;
-        let container = container.lock();
-        if slot >= container.get_container_size() {
-            return Ok(Err("container slot is out of range".to_owned()));
-        }
-        Ok(Ok(data::lower_item_stack(container.get_item(slot))))
-    }
-
-    fn set(
-        &mut self,
-        container: Resource<MenuContainer>,
-        slot: u32,
-        item: Option<crate::linker::host::plugin_sdk::data::ItemStack>,
-    ) -> wasmtime::Result<Result<(), String>> {
-        let item = match data::raise_item_stack(item) {
-            Ok(item) => item,
-            Err(error) => return Ok(Err(error)),
-        };
-        let Ok(slot) = usize::try_from(slot) else {
-            return Ok(Err("container slot is out of range".to_owned()));
-        };
-        let container = self.resources.table.get(&container)?;
-        let persistence_error = {
-            let mut container = container.lock();
-            if slot >= container.get_container_size() {
-                return Ok(Err("container slot is out of range".to_owned()));
-            }
-            container.set_item(slot, item);
-            container.set_changed();
-            container.take_persistence_error()
-        };
-        match persistence_error {
-            Some(error) => Ok(Err(format!("could not persist container: {error}"))),
-            None => Ok(Ok(())),
-        }
-    }
-
-    fn drop(&mut self, container: Resource<MenuContainer>) -> wasmtime::Result<()> {
-        if container.owned() {
-            self.resources.table.delete(container)?;
-        }
-        Ok(())
-    }
-}
-
-impl menu::HostSection for PluginState {
-    fn drop(&mut self, section: Resource<SectionRep>) -> wasmtime::Result<()> {
-        if section.owned() {
-            self.resources.table.delete(section)?;
-        }
-        Ok(())
-    }
-}
-
-impl menu::HostMenuHandler for PluginState {
-    fn drop(&mut self, handler: Resource<MenuHandlerRep>) -> wasmtime::Result<()> {
-        if handler.owned() {
-            self.resources.table.delete(handler)?;
-        }
-        Ok(())
-    }
-}
-
-impl menu::HostMenuBuilder for PluginState {
     fn section(
         &mut self,
         builder: Resource<BuilderRep>,
-        container: Resource<MenuContainer>,
+        container: Resource<container::Container>,
         count: u32,
         kind: menu::SectionKind,
     ) -> wasmtime::Result<Result<Resource<SectionRep>, String>> {
-        let container = Arc::clone(self.resources.table.get(&container)?);
+        let container = self.resources.table.get(&container)?.clone();
         let Ok(count) = usize::try_from(count) else {
             return Ok(Err("section size is too large".to_owned()));
         };
@@ -766,11 +492,11 @@ impl menu::HostMenuBuilder for PluginState {
     fn section_all(
         &mut self,
         builder: Resource<BuilderRep>,
-        container: Resource<MenuContainer>,
+        container: Resource<ContainerRef>,
         kind: menu::SectionKind,
     ) -> wasmtime::Result<Result<Resource<SectionRep>, String>> {
-        let container = Arc::clone(self.resources.table.get(&container)?);
-        let count = container.lock().get_container_size();
+        let container = self.resources.table.get(&container)?.clone();
+        let count = with_container(&container, |c| c.get_container_size())?;
         let kind = section_kind(kind);
         let section = match add_container_section(
             self.resources.table.get_mut(&builder)?,
@@ -929,51 +655,5 @@ impl menu::HostMenu for PluginState {
             self.resources.table.delete(menu)?;
         }
         Ok(())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn persistent_container_round_trips_empty_slots() {
-        let directory = tempfile::tempdir().expect("temporary directory should be created");
-        let path = directory.path().join("inventory.json");
-        let mut container =
-            PluginContainer::new(1, Some(path.clone())).expect("container should load");
-        container.set_changed();
-
-        let loaded = PluginContainer::new(1, Some(path)).expect("container should reload");
-        assert!(loaded.get_item(0).is_empty());
-    }
-
-    #[test]
-    fn container_sections_use_disjoint_backing_ranges() {
-        let container = Arc::new(SyncMutex::new(
-            PluginContainer::new(4, None).expect("container should be created"),
-        ));
-        let mut builder = BuilderRep {
-            builder_id: 1,
-            player: Weak::new(),
-            rows: 1,
-            operations: Vec::new(),
-            sections: Vec::new(),
-            container_offsets: HashMap::new(),
-            routes: Vec::new(),
-            handler_id: None,
-            override_player_slots: false,
-            slot_count: 0,
-        };
-        let first =
-            add_container_section(&mut builder, Arc::clone(&container), 2, SectionKind::Normal)
-                .expect("first section should fit");
-        let second =
-            add_container_section(&mut builder, Arc::clone(&container), 2, SectionKind::Normal)
-                .expect("second section should fit");
-
-        assert_eq!(first.binding.expect("container binding").slot, 0);
-        assert_eq!(second.binding.expect("container binding").slot, 2);
-        assert!(add_container_section(&mut builder, container, 1, SectionKind::Normal).is_err());
     }
 }

@@ -28,6 +28,7 @@ world plugin-world {
     import server;
     import text-component;
     import %world;
+    import item;
 
     export plugin-api;
 }

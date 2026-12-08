@@ -5,6 +5,7 @@ use steel_utils::BlockPos;
 
 use crate::{
     linker::{
+        data::{lower_item_stack, raise_item_stack},
         event::WasmEvent,
         host::plugin_sdk::event::{self},
     },
@@ -30,12 +31,17 @@ impl WasmEvent for BlockBreakEvent {
         }))
     }
 
-    fn raise(&mut self, returned: event::Event) {
+    fn raise(
+        &mut self,
+        _resources: &mut PluginResources,
+        returned: event::Event,
+    ) -> wasmtime::Result<()> {
         let event::Event::BlockBreakEvent(returned) = returned else {
-            return;
+            return Ok(());
         };
         self.drop_items = returned.drop_items;
         self.cancelled = returned.cancelled;
+        Ok(())
     }
 }
 
@@ -46,16 +52,21 @@ impl WasmEvent for BlockPlaceEvent {
             pos: lower_block_pos(self.pos()),
             state: self.state().0,
             against: lower_block_pos(self.against()),
-            item: super::item::lower_item_stack(&self.item),
+            item: lower_item_stack(resources, &self.item)?,
             cancelled: self.cancelled,
         }))
     }
 
-    fn raise(&mut self, returned: event::Event) {
+    fn raise(
+        &mut self,
+        resources: &mut PluginResources,
+        returned: event::Event,
+    ) -> wasmtime::Result<()> {
         let event::Event::BlockPlaceEvent(returned) = returned else {
-            return;
+            return Ok(());
         };
-        super::item::raise_item_stack(&mut self.item, returned.item);
+        self.item = raise_item_stack(resources, returned.item)?;
         self.cancelled = returned.cancelled;
+        Ok(())
     }
 }

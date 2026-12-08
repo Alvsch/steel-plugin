@@ -1,9 +1,40 @@
 package host:plugin-sdk@0.3.0;
 
 interface menu {
-    use data.{identifier, item-stack};
+    use data.{identifier};
+    use item.{item-stack};
     use player.{player};
     use text-component.{text-component};
+    use container.{container};
+
+    /// A configured menu, ready to open for its player.
+    resource menu {
+        /// Opens the menu. The attached handler receives its allocated ID.
+        open: func(title: text-component) -> result<_, string>;
+        close: func() -> result<_, string>;
+    }
+
+    resource menu-view {
+        size: func() -> u32;
+        get-item: func(slot: u32) -> item-stack;
+        set-item: func(slot: u32, stack: item-stack) -> bool;
+    }
+
+    enum click-outcome {
+        /// Apply the menu's normal click behavior after the handler returns.
+        fallthrough,
+        /// Treat the click as handled; skip the menu's normal click behavior.
+        consume,
+    }
+
+    /// Opaque reference to a plugin-registered menu callback. This is a direct
+    /// callback target, not a subscription to the global inventory event.
+    resource menu-handler {
+        /// Creates a plugin-scoped callback handle using an SDK-registered handler
+        /// ID. The SDK routes menu clicks to the registered callback and uses its
+        /// click outcome to decide whether normal menu handling should continue.
+        new: static func(handler-id: u32) -> result<menu-handler, string>;
+    }
 
     enum fill-direction {
         forward,
@@ -17,23 +48,6 @@ interface menu {
         allow-items(list<identifier>),
     }
 
-    enum click-outcome {
-        /// Apply the menu's normal click behavior after the handler returns.
-        fallthrough,
-        /// Treat the click as handled; skip the menu's normal click behavior.
-        consume,
-    }
-
-    /// Opaque reference to a plugin-registered menu callback. This is a direct
-    /// callback target, not a subscription to the global inventory event.
-    resource menu-handler {}
-
-    resource container {
-        size: func() -> u32;
-        get: func(slot: u32) -> result<option<item-stack>, string>;
-        set: func(slot: u32, item: option<item-stack>) -> result<_, string>;
-    }
-
     /// Opaque range of slots created by a builder.
     resource section {}
 
@@ -43,16 +57,13 @@ interface menu {
         hotbar: section,
     }
 
-    /// A configured menu, ready to open for its player.
-    resource menu {
-        /// Opens the menu. The attached handler receives its allocated ID.
-        open: func(title: text-component) -> result<_, string>;
-        close: func() -> result<_, string>;
-    }
-
     /// Builder methods map to MenuBuilder's container sections, player
     /// inventory sections, shift-click routes, and final build.
     resource menu-builder {
+        /// Starts a generic 9-wide chest menu builder with 1–6 rows. The player
+        /// inventory section, when added, refers to this player.
+        new: static func(player: borrow<player>, rows: u8) -> result<menu-builder, string>;
+
         section: func(
             container: borrow<container>,
             count: u32,
@@ -79,37 +90,6 @@ interface menu {
         build: func() -> result<menu, string>;
     }
 
-    /// Creates a SimpleContainer-style backing inventory. If `storage-key` is
-    /// set, the host persists its contents in this plugin's storage namespace.
-    new-container: func(
-        size: u32,
-        storage-key: option<string>,
-    ) -> result<container, string>;
-
-    /// Creates a plugin-scoped callback handle using an SDK-registered handler
-    /// ID. The SDK routes menu clicks to the registered callback and uses its
-    /// click outcome to decide whether normal menu handling should continue.
-    new-menu-handler: func(handler-id: u32) -> result<menu-handler, string>;
     /// Called by the SDK during plugin enable to authorize callback IDs.
     register-menu-handler: func(handler-id: u32);
-    /// Gets or changes a slot in the active menu's custom container sections.
-    /// Player-inventory sections are intentionally excluded.
-    get-slot: func(
-        player: borrow<player>,
-        container-id: u8,
-        slot: u32,
-    ) -> result<option<item-stack>, string>;
-    set-slot: func(
-        player: borrow<player>,
-        container-id: u8,
-        slot: u32,
-        item: option<item-stack>,
-    ) -> result<_, string>;
-
-    /// Starts a generic 9-wide chest menu builder with 1–6 rows. The player
-    /// inventory section, when added, refers to this player.
-    new-menu-builder: func(
-        player: borrow<player>,
-        rows: u8,
-    ) -> result<menu-builder, string>;
 }

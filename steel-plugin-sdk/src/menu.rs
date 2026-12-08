@@ -11,7 +11,7 @@ pub struct MenuClick<'a> {
     /// The player who clicked.
     pub player: &'a sdk::player::Player,
     /// The active menu's container ID.
-    pub container_id: u8,
+    pub menu: &'a MenuView,
     /// The click performed by the player.
     pub click: &'a sdk::event::Click,
 }
@@ -37,7 +37,7 @@ pub fn handler(
     if id & MENU_HANDLER_FLAG != 0 {
         return Err("too many menu handlers".to_owned());
     }
-    crate::sdk::menu::new_menu_handler(id)
+    MenuHandler::new(id)
 }
 
 pub(crate) fn register_handlers() {

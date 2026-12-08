@@ -1,14 +1,12 @@
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashSet,
     sync::{Arc, Weak},
 };
 
 use steel_plugin_core::PluginMeta;
 use wasmtime_wasi::{WasiCtx, WasiCtxView, WasiView};
 
-use crate::linker::menu::{MenuContainer, PluginContainer};
 use crate::{host::HostState, plugin::resource::PluginResources};
-use steel_utils::locks::SyncMutex;
 
 /// Lifecycle state of a loaded plugin.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,7 +24,6 @@ pub(crate) struct PluginState {
     pub(crate) meta: PluginMeta,
     pub(crate) status: PluginStatus,
     pub(crate) registered_menu_handlers: HashSet<u32>,
-    pub(crate) persistent_containers: HashMap<String, Weak<SyncMutex<PluginContainer>>>,
 }
 
 impl PluginState {
@@ -38,17 +35,7 @@ impl PluginState {
             meta,
             status: PluginStatus::Disabled,
             registered_menu_handlers: HashSet::new(),
-            persistent_containers: HashMap::new(),
         }
-    }
-
-    pub(crate) fn persistent_container(&mut self, key: &str) -> Option<MenuContainer> {
-        self.persistent_containers.get(key).and_then(Weak::upgrade)
-    }
-
-    pub(crate) fn remember_persistent_container(&mut self, key: String, container: &MenuContainer) {
-        self.persistent_containers
-            .insert(key, Arc::downgrade(container));
     }
 
     pub(crate) fn declares_dependency(&self, plugin_name: &str) -> bool {
